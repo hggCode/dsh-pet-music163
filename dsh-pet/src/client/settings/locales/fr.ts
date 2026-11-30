@@ -71,10 +71,11 @@ export const fr: Record<Key, string> = {
     "Ne concerne que ce compagnon. Laissez vide pour suivre le persona de l'entrée — le texte grisé dans le champ est exactement celui-ci. Le system réellement envoyé au modèle = ce texte + la ligne « votre nom est <nom> » ajoutée automatiquement + le contexte temporel courant ; ne répétez donc ni le nom ni la date ici.",
   personaCount: '{n} caractères',
   balanceEnabled: 'Fonction solde',
-  balanceEnabledHint: "Une fois activée, ce compagnon joue l'animation de solde et affiche la bulle de solde.",
+  balanceEnabledHint:
+    "Une fois activée, ce compagnon joue l'animation de solde et affiche la bulle ; le solde est rafraîchi en arrière-plan par minuterie (30 min par défaut). Désactivé = plus de rafraîchissement auto ; le clic droit reste disponible.",
   whisperEnabled: 'Murmures',
   whisperEnabledHint:
-    "Une fois activé, ce compagnon génère périodiquement une phrase via l'IA et joue l'animation de murmure (persona = le champ ci-dessous ; vide = celui de l'entrée).",
+    "Une fois activé, ce compagnon génère une phrase via l'IA à intervalle régulier et joue l'animation de murmure (persona = le champ ci-dessous ; 5 min par défaut) ; désactivé = plus de somniloquie non plus, le clic droit reste disponible.",
   workStatusEnabled: "Suivi de l'état de travail",
   workStatusEnabledHint:
     "Une fois activé, ce compagnon suit l'état de travail de DSH : réflexion / travail / attente de confirmation / terminé / erreur déclenchent l'animation correspondante et une bulle (le pool se trouve au niveau supérieur de la configuration ; écoute seule, aucun appel au modèle).",
@@ -141,6 +142,12 @@ export const fr: Record<Key, string> = {
   notifyWhenFocusedToggle: 'Notifier aussi au premier plan',
   notifyWhenFocusedToggleHint:
     "Affiche les notifications et lit les lignes d'état du travail même lorsque cette page est visible et que la fenêtre a le focus. Désactivé par défaut — activez-le pour ne pas manquer les fins et les échecs pendant que vous regardez la fenêtre.",
+  nameTooltipToggle: 'Nom au survol',
+  nameTooltipToggleHint:
+    "Affiche le nom au survol du compagnon (remplace l'info-bulle native). Désactivé = seulement le compagnon : zone de clic, glisser et menu contextuel inchangés, et le nom accessible (aria-label) est conservé. Vaut pour le navigateur et la fenêtre de bureau.",
+  automationSilentToggle: 'Tâches planifiées en silence',
+  automationSilentToggleHint:
+    'Les tours lancés par une tâche planifiée restent totalement silencieux : aucun état de travail, aucune voix, aucune notification. Vos propres messages ne sont pas concernés. Désactivé par défaut.',
   clickSoundToggle: 'Son au clic',
   clickSoundToggleHint:
     "Joue le son intégré (assets/sound/click-duck.wav, volume 0,5) quand on clique sur un compagnon ; les clics répétés en moins de 100 ms ne sonnent qu'une fois, donc plusieurs compagnons ne se superposent jamais. Désactivez-le pour un silence total. Écrit dans la configuration utilisateur avec « Enregistrer ».",
@@ -197,6 +204,15 @@ export const fr: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Volume de lecture en décimal 0–1 : 1 correspond au volume maximal (100 %), 0 coupe le son. Seule l’intensité change et l’audio n’est pas resynthétisé, donc le régler ne coûte rien de plus. Les quatre types de parole partagent ce même volume.',
+  menuTitle: 'Menu contextuel',
+  menuHint:
+    "Premier niveau uniquement : un clic masque, un autre le remet à la fin ; faites glisser la poignée ⠿ pour réordonner. Les pools d'actions et les images ne changent pas.",
+  menuSummary: '{n} affichés',
+  menuShown: 'Affichés',
+  menuHidden: 'Masqués',
+  menuReset: 'Rétablir',
+  menuDesktop: 'Bureau',
+  menuGrip: 'Glisser pour réordonner',
   environmentTitle: 'Environnement et localisation',
   environmentHint: 'Quelle ville sert à la météo. Les modifications sont écrites avec « Enregistrer ».',
   environmentCityLabel: 'Ville',

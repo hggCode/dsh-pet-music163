@@ -70,10 +70,11 @@ export const en: Record<Key, string> = {
     'Applies to this pet only. Leave empty to follow the entry persona — the grey text inside the box is exactly that. The system prompt actually sent = this text + an appended 「your name is "<name>"」 line + the current time context, so do not repeat the name or the date here.',
   personaCount: '{n} chars',
   balanceEnabled: 'Balance',
-  balanceEnabledHint: 'When enabled, this pet plays balance animations and shows the balance bubble.',
+  balanceEnabledHint:
+    'When enabled, this pet plays balance animations and shows the balance bubble; the balance is refreshed in the background on a timer (30 min by default). Turning it off stops that refresh — right-click balance check still works.',
   whisperEnabled: 'Whisper',
   whisperEnabledHint:
-    'When enabled, this pet periodically generates a line via AI and plays the whisper animation (persona = the field below; empty follows the entry).',
+    'When enabled, this pet periodically generates a line via AI and plays the whisper animation (persona = the field below; 5 min by default); turning it off also stops sleep talk — right-click whisper still works.',
   workStatusEnabled: 'Work status',
   workStatusEnabledHint:
     'When enabled, this pet follows DSH work state: thinking / working / waiting / done / error switch animations and show bubbles (pool in top-level config; listening only, no model calls).',
@@ -139,6 +140,12 @@ export const en: Record<Key, string> = {
   notifyWhenFocusedToggle: 'Notify while focused',
   notifyWhenFocusedToggleHint:
     'Also toast and speak work-status lines while this page is visible and focused. Off by default — turn it on if you do not want to miss completions and failures while looking at the window.',
+  nameTooltipToggle: 'Name on hover',
+  nameTooltipToggleHint:
+    'Shows the pet name when the pointer hovers over it (replaces the native tooltip). Turning it off leaves only the pet itself: hit area, dragging and the right-click menu are unaffected, and the accessible name (aria-label) is kept. Applies to both the browser and the desktop window.',
+  automationSilentToggle: 'Silence scheduled runs',
+  automationSilentToggleHint:
+    'Runs started by scheduled tasks stay fully silent: no work status, no speech, no system notifications. Messages you send yourself are unaffected. Off by default.',
   clickSoundToggle: 'Click sound',
   clickSoundToggleHint:
     'Plays the built-in click sound (assets/sound/click-duck.wav, volume 0.5) when a pet is clicked; repeated clicks within 100ms play only once, so multiple pets never stack up. Turn it off for silence. Written to the user config together with Save.',
@@ -195,6 +202,15 @@ export const en: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Playback volume as a 0–1 decimal: 1 is full volume (100%), 0 is muted. Changes loudness only and never re-synthesizes audio, so adjusting it costs nothing extra. All four kinds of speech share this one volume.',
+  menuTitle: 'Right-click menu',
+  menuHint:
+    'Top level only: click to hide, click again to add back (appended last); drag the ⠿ handle to reorder. Action pools and individual memes are unaffected.',
+  menuSummary: '{n} shown',
+  menuShown: 'Shown',
+  menuHidden: 'Hidden',
+  menuReset: 'Restore defaults',
+  menuDesktop: 'Desktop',
+  menuGrip: 'Drag to reorder',
   environmentTitle: 'Location',
   environmentHint: 'Which city the weather is looked up for. Changes are written with "Save".',
   environmentCityLabel: 'City',

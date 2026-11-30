@@ -70,10 +70,11 @@ export const de: Record<Key, string> = {
     'Gilt nur für dieses Pet. Leer lassen = Persona des Eintrags übernehmen – der graue Text im Feld ist genau diese. Das tatsächlich an das Modell gesendete System = dieser Text + automatisch angehängtem Hinweis „Dein Name ist <Name>" + aktuellem Zeitkontext; Name und Datum hier also nicht wiederholen.',
   personaCount: '{n} Zeichen',
   balanceEnabled: 'Guthaben-Funktion',
-  balanceEnabledHint: 'Wenn aktiv, spielt dieses Pet Guthaben-Animationen und zeigt die Guthaben-Blase.',
+  balanceEnabledHint:
+    'Wenn aktiv, spielt dieses Pet Guthaben-Animationen und zeigt die Guthaben-Blase; das Guthaben wird im Hintergrund per Timer aktualisiert (standardmäßig alle 30 Min.). Aus = keine automatische Abfrage, Rechtsklick auf „Guthaben anzeigen" geht weiter.',
   whisperEnabled: 'Flüstern',
   whisperEnabledHint:
-    'Wenn aktiv, erzeugt dieses Pet regelmäßig per KI einen Satz und spielt die Flüstern-Animation (Persona siehe Feld „Persona" unten; leer = Eintrag übernehmen).',
+    'Wenn aktiv, erzeugt dieses Pet regelmäßig per KI einen Satz und spielt die Flüstern-Animation (Persona = Feld unten, standardmäßig alle 5 Min.); aus = auch kein Schlafreden, Rechtsklick auf „Flüstern" geht weiter.',
   workStatusEnabled: 'Arbeitsstatus-Kopplung',
   workStatusEnabledHint:
     'Wenn aktiv, folgt dieses Pet dem DSH-Arbeitsstatus: Denken / Arbeiten / Warten auf Bestätigung / Fertig / Fehler wechseln automatisch die passende Animation und zeigen eine Blase (Animationspool in der Top-Level-Konfiguration; nur Zuhören, keine Modellaufrufe).',
@@ -140,6 +141,12 @@ export const de: Record<Key, string> = {
   notifyWhenFocusedToggle: 'Auch bei Fokus benachrichtigen',
   notifyWhenFocusedToggleHint:
     'Zeigt Toasts und liest Arbeitsstatus-Zeilen auch dann vor, wenn diese Seite sichtbar und das Fenster fokussiert ist. Standardmäßig aus – einschalten, wenn Abschlüsse und Fehler auch beim Hinsehen nicht verloren gehen sollen.',
+  nameTooltipToggle: 'Hover-Name',
+  nameTooltipToggleHint:
+    'Zeigt den Namen, wenn der Zeiger über dem Pet ist (ersetzt den nativen Tooltip). Aus = nur das Pet: Trefferfläche, Ziehen und Rechtsklick-Menü bleiben unverändert, der barrierefreie Name (aria-label) bleibt erhalten. Gilt für Browser und Desktop-Fenster.',
+  automationSilentToggle: 'Geplante Läufe stumm',
+  automationSilentToggleHint:
+    'Von Zeitplan-Aufgaben gestartete Runden bleiben völlig stumm: kein Arbeitsstatus, keine Sprachausgabe, keine Benachrichtigungen. Eigene Nachrichten sind nicht betroffen. Standardmäßig aus.',
   clickSoundToggle: 'Klick-Sound',
   clickSoundToggleHint:
     'Beim Klick auf ein Pet ertönt der integrierte Klick-Sound (assets/sound/click-duck.wav, Lautstärke 0.5); Klicks innerhalb von 100 ms werden nur einmal abgespielt, auch bei mehreren Pets überlagert sich nichts. Aus = völlig stumm. Wird beim „Speichern" in die Benutzerkonfiguration geschrieben.',
@@ -196,6 +203,15 @@ export const de: Record<Key, string> = {
   voiceVolumeLabel: 'Lautstärke',
   voiceVolumeHint:
     'Wiedergabelautstärke als Dezimalzahl 0–1: 1 ist die maximale Lautstärke (100 %), 0 ist stumm. Ändert nur die Lautheit und synthetisiert kein Audio neu, kostet also nichts extra. Alle vier Arten von Sprachausgabe teilen sich diese eine Lautstärke.',
+  menuTitle: 'Rechtsklick-Menü',
+  menuHint:
+    'Nur die oberste Ebene: Klick blendet aus, erneuter Klick fügt am Ende wieder hinzu; am Griff ⠿ ziehen ändert die Reihenfolge. Aktionspools und einzelne Bilder bleiben unverändert.',
+  menuSummary: '{n} aktiv',
+  menuShown: 'Angezeigt',
+  menuHidden: 'Ausgeblendet',
+  menuReset: 'Standard wiederherstellen',
+  menuDesktop: 'Desktop',
+  menuGrip: 'Zum Sortieren ziehen',
   environmentTitle: 'Umgebung und Standort',
   environmentHint: 'Für welche Stadt das Wetter abgefragt wird. Änderungen werden mit „Speichern“ geschrieben.',
   environmentCityLabel: 'Stadt',

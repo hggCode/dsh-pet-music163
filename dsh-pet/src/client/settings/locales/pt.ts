@@ -70,10 +70,11 @@ export const pt: Record<Key, string> = {
     'Vale só para este pet. Vazio = segue a persona da entrada — o texto cinza na caixa é exatamente isso. O system enviado ao modelo = este texto + uma linha "seu nome é <nome>" anexada automaticamente + o contexto de hora atual, então não repita o nome nem a data aqui.',
   personaCount: '{n} caracteres',
   balanceEnabled: 'Saldo',
-  balanceEnabledHint: 'Quando ativado, este pet toca as animações de saldo e mostra o balão de saldo.',
+  balanceEnabledHint:
+    'Quando ativado, este pet toca a animação de saldo e mostra o balão; o saldo é atualizado em segundo plano por temporizador (30 min por padrão). Desligado = sem atualização automática; o clique direito continua funcionando.',
   whisperEnabled: 'Sussurro',
   whisperEnabledHint:
-    'Quando ativado, este pet gera uma frase com IA periodicamente e toca a animação de sussurro (persona = o campo abaixo; vazio segue a entrada).',
+    'Quando ativado, este pet gera uma frase com IA periodicamente e toca a animação de sussurro (persona = o campo abaixo; 5 min por padrão); desligado também para o falar dormindo.',
   workStatusEnabled: 'Status de trabalho',
   workStatusEnabledHint:
     'Quando ativado, este pet segue o estado de trabalho do DSH: pensando / trabalhando / aguardando confirmação / concluído / erro trocam a animação e mostram balões (o pool fica na configuração de topo; apenas escuta, sem chamar o modelo).',
@@ -140,6 +141,12 @@ export const pt: Record<Key, string> = {
   notifyWhenFocusedToggle: 'Avisar também em foco',
   notifyWhenFocusedToggleHint:
     'Mostra avisos e lê o status do trabalho também quando esta página está visível e a janela está em foco. Desligado por padrão — ligue se não quiser perder conclusões e erros enquanto olha a janela.',
+  nameTooltipToggle: 'Nome ao passar o mouse',
+  nameTooltipToggleHint:
+    'Mostra o nome quando o ponteiro passa sobre o pet (substitui a dica nativa). Desligado = só o pet: área de clique, arrasto e menu de contexto continuam iguais, e o nome acessível (aria-label) é mantido. Vale para o navegador e para a janela do desktop.',
+  automationSilentToggle: 'Silenciar tarefas agendadas',
+  automationSilentToggleHint:
+    'As rodadas iniciadas por tarefas agendadas ficam totalmente silenciosas: sem estado de trabalho, sem voz e sem notificações. Suas próprias mensagens não são afetadas. Desativado por padrão.',
   clickSoundToggle: 'Som de clique',
   clickSoundToggleHint:
     'Toca o som de clique embutido (assets/sound/click-duck.wav, volume 0.5) quando o pet é clicado; cliques repetidos em até 100ms tocam uma vez só, então vários pets não empilham som. Desligue para silêncio total. Gravado na configuração do usuário junto com o "Salvar".',
@@ -195,6 +202,15 @@ export const pt: Record<Key, string> = {
   voiceVolumeLabel: 'Volume',
   voiceVolumeHint:
     'Volume de reprodução em decimal 0–1: 1 é o volume máximo (100%) e 0 silencia. Altera apenas a intensidade e não sintetiza o áudio de novo, então ajustá-lo não custa nada extra. Os quatro tipos de fala compartilham este mesmo volume.',
+  menuTitle: 'Menu de contexto',
+  menuHint:
+    'Apenas o primeiro nível: um clique oculta e outro adiciona de volta no fim; arraste a alça ⠿ para ordenar. Pools de ações e imagens soltas não mudam.',
+  menuSummary: '{n} ativos',
+  menuShown: 'Mostrados',
+  menuHidden: 'Ocultos',
+  menuReset: 'Restaurar',
+  menuDesktop: 'Desktop',
+  menuGrip: 'Arrastar para ordenar',
   environmentTitle: 'Ambiente e localização',
   environmentHint: 'Qual cidade é usada para a previsão do tempo. As alterações são gravadas com «Salvar».',
   environmentCityLabel: 'Cidade',

@@ -348,7 +348,7 @@ paths:
         - 只接受 6 个档位；`task` 可选，省略 = 保留上一次，`null` / 空串 = 清空。
         - 不传 session/seq，不做多写者仲裁或租约；最后写入者生效。
         - 外部槽与 DSH 会话一起参与现有优先级
-          （waiting > error > working > thinking > result > success）。
+          （waiting > error > success > working > thinking > result）。
         - `success` / `error` 的气泡 10 秒后自动收起，但状态本身不会自动清；
           要回空闲必须显式 `DELETE`。
       requestBody:
@@ -2079,7 +2079,7 @@ paths:
 
         - **只白名单字段会被保留**：`pets[]` 的 `id`/`name`/`size`/`sizePercent`/`balanceEnabled`/
           `whisperEnabled`/`workStatusEnabled`/`fixedEnabled`/`display`/`position`，以及顶层
-          `notificationsEnabled`/`notifyWhenFocused`/`clickSoundEnabled`/`whisperImageEnabled`/`chatImageEnabled`/
+          `notificationsEnabled`/`notifyWhenFocused`/`clickSoundEnabled`/`nameTooltipEnabled`/`whisperImageEnabled`/`chatImageEnabled`/
           `chatAnimationEnabled`/`confineToScreen`/`trayEnabled`/`voiceEnabled`/`voiceName`/`voiceWhisperEnabled`/
           `voiceTodoEnabled`/`voiceNotifyEnabled`/`physics`/`font`/`whisperModel`/`chatModel`/`chatMemoryRounds`/
           `chatImageLimit`。
@@ -4190,6 +4190,11 @@ components:
                       properties:
                         message:
                           type: string
+                text:
+                  type: string
+                  description: |
+                    `completed` 时宿主附带最后一条回复的开头（最多 4000 字符，保留换行）；
+                    客户端去掉 Markdown 后只取第一句；不足 12 个码点时顺延到整段开头。
 
     ApprovalFrame:
       type: object
@@ -4206,7 +4211,7 @@ components:
           description: 申请权限的工具名（可选）
         reason:
           type: string
-          description: 申请原因（可选）
+          description: 申请理由（可选，宿主透传 `approval/asked` 的 `reason`）
 
     QuestionFrame:
       type: object

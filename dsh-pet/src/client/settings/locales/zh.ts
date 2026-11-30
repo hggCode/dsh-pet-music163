@@ -67,9 +67,11 @@ export const zh = {
     '只影响这只宠物。留空 = 跟随所属条目的人设——输入框里的灰色文字就是那份内容。实际发给模型的 system = 这段 + 自动追加的「你的名字是“<名字>”」+ 当前时间背景，所以别在这里再写名字和日期。',
   personaCount: '{n} 字',
   balanceEnabled: '余额功能',
-  balanceEnabledHint: '启用后该宠物触发余额动画并显示余额气泡。',
+  balanceEnabledHint:
+    '启用后该宠物播余额档位动画并弹余额气泡；后台按周期自动查余额（默认每 30 分钟），关掉后不再自动查，右键「查看余额」仍可手动。',
   whisperEnabled: '碎碎念',
-  whisperEnabledHint: '启用后该宠物按周期用 AI 生成一句话并播碎碎念动画（人设见下方「人设」框，留空跟随条目）。',
+  whisperEnabledHint:
+    '启用后该宠物按周期用 AI 生成一句并播碎碎念动画（人设见下方「人设」框，默认每 5 分钟）；关掉后连睡觉时的梦话也一起停，右键「碎碎念」仍可手动。',
   workStatusEnabled: '工作状态联动',
   workStatusEnabledHint:
     '启用后该宠物跟随 DSH 工作状态：思考/工作中/等待确认/完成/出错时自动切对应动画并弹气泡（动画池在配置顶层，仅监听不调用模型）。',
@@ -131,6 +133,12 @@ export const zh = {
   notifyWhenFocusedToggle: '前台聚焦时也提醒',
   notifyWhenFocusedToggleHint:
     '开着本页、窗口也在前台时，照样弹系统通知、照样播报工作状态语音。默认关闭——想在前台也不漏掉完成与报错时打开。',
+  nameTooltipToggle: '悬浮显示名字',
+  nameTooltipToggleHint:
+    '鼠标移到宠物身上时弹出名字提示（替代浏览器原生提示）。关掉后只留宠物本体：命中区、拖拽与右键菜单都不受影响，aria-label 等无障碍名称仍然保留。浏览器端与桌面模式同时生效。',
+  automationSilentToggle: '自动化任务静默',
+  automationSilentToggleHint:
+    '定时任务触发的轮次完全静默：不显示工作状态、不播报、不弹系统通知。你手动发的消息不受影响。默认关闭。',
   clickSoundToggle: '点击音效',
   clickSoundToggleHint:
     '点一下宠物播一声内置音效（assets/sound/click-duck.wav，音量 0.5；100ms 内的连续点击只响一次，多开也不会叠音）。关掉即完全静音。随「保存」写入用户配置。',
@@ -182,6 +190,15 @@ export const zh = {
   voiceVolumeLabel: '音量',
   voiceVolumeHint:
     '播报音量，0–1 的小数：1 是最大音量（100%），0 是静音。只改播放响度，不会重新合成音频，调它不额外花钱。四类语音共用这一个音量。',
+  menuTitle: '右键菜单',
+  menuHint:
+    '只作用于一级菜单：点一下隐藏、再点一下加回（加回排在最末）；按住 ⠿ 拖动换顺序。动作里的分类、配图里的单张图不受影响。',
+  menuSummary: '已选 {n} 项',
+  menuShown: '已显示',
+  menuHidden: '未显示',
+  menuReset: '恢复默认',
+  menuDesktop: '桌面',
+  menuGrip: '拖动排序',
   environmentTitle: '环境与定位',
   environmentHint: '天气查哪座城市由这里决定。修改随「保存」写入用户配置。',
   environmentCityLabel: '城市',

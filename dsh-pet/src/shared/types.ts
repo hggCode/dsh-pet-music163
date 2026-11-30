@@ -115,6 +115,10 @@ export interface Pet {
   whisperPrompt?: string;
   animations?: Animations;
   animationWeights?: Weights;
+  /** 一级右键菜单的选显与顺序：列出即显示、数组顺序即显示顺序，未列出的不显示。
+   *  键取叶子的 `action`（如 chat / whisper）或一级分支的 id（anim / meme / display / more）。
+   *  缺省或空数组 = 保持默认（全部显示、原顺序）。只作用于一级，子菜单内部不受影响。 */
+  menu?: readonly string[];
   extra?: boolean;
   assetRoot?: string;
   /** 全局默认：事件刷新周期（秒，事件名 → 间隔；整段替换，缺的键由消费端各自兜底）。
@@ -218,6 +222,13 @@ export interface ClientConfig {
   /** 点击音效开关：true = 点击宠物时播放内置 click-duck.wav（音量 0.5、100ms 内去重），false = 静音。
    *  内置默认 false（默认静音，不突袭既有用户）。只读 main 条目这一份，pet pack 不单独覆盖。 */
   clickSoundEnabled: boolean;
+  /** 悬浮显示名字：true = 鼠标移到宠物身上弹出名字提示，false = 只显示宠物本体。
+   *  缺省 true（缺键按显示处理，旧配置行为不变）。只读 main 条目这一份，pet pack 不单独覆盖；
+   *  浏览器端与桌面模式共用这一个值。 */
+  nameTooltipEnabled: boolean;
+  /** 自动化任务静默：true = 定时任务投递开启的轮次不显示工作状态、不播报、不弹通知；
+   *  用户手动发的消息不受影响。缺省 false。只读 main 条目这一份。 */
+  automationSilent: boolean;
   /** 桌面模式系统托盘开关：true = 桌面端启动后在通知区域（macOS 为菜单栏）建托盘，列出配置里全部宠物
    *  （含 display 为 web/none 的），勾选即可切回桌面；false = 不建。
    *  缺失默认 true。关掉后「把不在桌面的宠物叫回桌面」在桌面侧没有入口，只能走设置页或网页端右键菜单。 */

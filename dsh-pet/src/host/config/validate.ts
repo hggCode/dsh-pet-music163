@@ -200,6 +200,12 @@ export function topFieldValid(key: string, value: unknown): boolean {
     case 'clickSoundEnabled':
       // 点击音效开关（全局布尔，只读 main 条目）：与 notificationsEnabled 同一套校验
       return typeof value === 'boolean';
+    case 'nameTooltipEnabled':
+      // 悬浮名字提示开关（全局布尔，只读 main 条目）：与 clickSoundEnabled 同一套校验
+      return typeof value === 'boolean';
+    case 'automationSilent':
+      // 自动化任务静默开关（全局布尔）：只作用于定时任务投递开启的轮次
+      return typeof value === 'boolean';
     case 'whisperImageEnabled':
       return typeof value === 'boolean';
     case 'voiceEnabled':
@@ -242,6 +248,8 @@ export function topFieldValid(key: string, value: unknown): boolean {
       return typeof value === 'boolean';
     case 'animations':
       return animationsValid(value);
+    case 'menu':
+      return menuValid(value);
     case 'animationWeights':
       return weightsValid(value);
     case 'eventsRefreshSec':
@@ -265,6 +273,17 @@ export function topFieldValid(key: string, value: unknown): boolean {
     default:
       return true;
   }
+}
+
+/**
+ * 一级菜单选显字段校验：字符串数组，元素非空。
+ *
+ * 只验形状不验键：键是各端拼菜单时才知道的（桌面端有网页端没有的项），
+ * 未知键由消费端静默忽略——写错一个键不该让整份配置回退。
+ */
+function menuValid(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  return value.every((item) => typeof item === 'string' && item.trim() !== '');
 }
 
 /**
