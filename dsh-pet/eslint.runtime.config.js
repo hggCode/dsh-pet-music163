@@ -37,6 +37,8 @@ const browserGlobals = {
   // 语音输入：shared/hear 在渲染端开 16kHz 采集上下文（经 shared-core.js 进 bundle）
   AudioContext: 'readonly',
   Image: 'readonly',
+  // 笔记面板：菜单锚点判断用 `target instanceof Node`（经 shared-core.js 进 bundle）
+  Node: 'readonly',
   getComputedStyle: 'readonly',
   requestAnimationFrame: 'readonly',
   cancelAnimationFrame: 'readonly',
@@ -111,6 +113,13 @@ export default defineConfig([
   {
     files: ['runtime/electron-helper/**/*.js'],
     languageOptions: { globals: { ...nodeGlobals, ...browserGlobals, ...scriptGlobals } },
+    rules: { 'no-undef': 'error' },
+  },
+  {
+    // 打包入口是真正的 ESM（.mjs），既不是经典脚本也不是 TS：没有共享全局，只需要 Node 的 process。
+    // 不能复用上面的 scriptGlobals —— 那批名字在这里一个都不存在，声明了反而掩盖拼写错误。
+    files: ['runtime/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly' } },
     rules: { 'no-undef': 'error' },
   },
 ]);

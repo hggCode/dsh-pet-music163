@@ -52,11 +52,19 @@ Object.assign(PetSprite.prototype, {
     this.squashRef = null;
     this.squashToken = 0;
     this.pendingSquash = false;
+    // 飞行倾斜：当前角度、回正 rAF 与世代号（起飞/停止时 +1，迟到的帧自弃）
+    this.tiltDeg = 0;
+    this.tiltRef = null;
+    this.tiltToken = 0;
+    this.tiltLast = 0;
     this._interactive = null; // 当前可交互状态（null=未定；只在变化时发 IPC，避免逐帧刷屏）
     this.moveRef = null;
     this.moveToken = 0;
     this.pendingMove = null;
     this.customPos = null; // 拖拽后的会话内位置（{rx, ry} 比例）；restart 回角落
+    // 上一次上报给主进程的窗口落位键（见 shared 的 windowFitKey）：落位没变就不必再搬窗口，
+    // 否则系统翻转 backing scale 引发的 resize 会与原样重发形成自激回路（issue #403）
+    this._lastFitKey = null;
   },
 
   /** 菜单、气泡、提示、余额、碎碎念、工作状态、占用锁与对话弹窗的开关状态。 */
@@ -65,6 +73,7 @@ Object.assign(PetSprite.prototype, {
     this.menuItems = [];
     // 右键菜单（统一自绘组件，两端共用同一份：树+渲染均来自 shared-core）
     this.menuOpen = false; // 菜单开启期间强制整窗可交互（悬停菜单不触发穿透翻转）
+    this.menuPending = false; // 正在拉余额服务商目录准备打开菜单（避免连按右键叠开两个）
     this.menuClose = null; // 当前菜单的 close()（打开时挂载，关闭后置空）
     // 余额气泡
     this.bubbleOn = false;
@@ -137,6 +146,9 @@ Object.assign(PetSprite.prototype, {
     this.musicTimer = null;
     this.musicBarHover = false;
     this.musicLocked = false;
+    // 笔记面板：同一套。两个面板互斥（打开一个就关掉另一个），避免单槽里互相抢。
+    this.notePanel = null;
+    this.noteOpen = false;
   },
 
   /** 建 DOM 并把首帧位置落到窗口；布局数值全部来自上面算好的 geometry。 */
@@ -263,25 +275,29 @@ Object.assign(PetSprite.prototype, {
         // 切走时松手收不到 keyup：不在这里收尾，录音会一直开到 24 秒上限
         this.hearHold.release();
         if (this.dragState.active) this.onPointerUp();
-        if (!this.chatOpen && !this.todoOpen) this.setInteractive(false);
+        if (!this.chatOpen && !this.todoOpen && !this.noteOpen) this.setInteractive(false);
       },
       { signal: ac.signal },
     );
-    window.addEventListener(
-      'mouseleave',
-      () => {
-        // 光标离开窗口：菜单若开着立刻收起（窗口内 DOM，离开即不可达），再恢复穿透。
-        // 拖拽中与对话弹窗开着都不恢复：前者会绕过 busy 并丢失 pointerup，后者要留光标回来点输入框。
-        this.closeMenu();
-        if (!this.chatOpen && !this.todoOpen && !this.dragState.active) this.setInteractive(false);
-      },
-      { signal: ac.signal },
-    );
+    const onLeave = () => {
+      // 光标离开窗口：菜单若开着立刻收起（窗口内 DOM，离开即不可达），再恢复穿透。
+      // 拖拽中与对话弹窗开着都不恢复：前者会绕过 busy 并丢失 pointerup，后者要留光标回来点输入框。
+      this.closeMenu();
+      if (!this.dragState.active) {
+        this.hoverBody = false;
+        this.setTip(false);
+      }
+      if (!this.chatOpen && !this.todoOpen && !this.noteOpen && !this.dragState.active) {
+        this.setInteractive(false);
+      }
+    };
+    window.addEventListener('mouseleave', onLeave, { signal: ac.signal });
+    document.addEventListener('mouseleave', onLeave, { signal: ac.signal });
 
     // 主进程兜底：宠物自己走开、或窗口被别的窗口接走时页面收不到 mousemove，提示会一直亮着；
     // 主进程按光标轮询判定「刚离开身体」后通知这里收起（setTip 幂等，与 mousemove 判定不冲突）。
     if (window.petBridge && typeof window.petBridge.onPointerLeft === 'function') {
-      window.petBridge.onPointerLeft(() => this.setTip(false));
+      window.petBridge.onPointerLeft(() => ((this.hoverBody = false), this.setTip(false)));
     }
 
     this.subscribeCollision();
@@ -318,6 +334,10 @@ Object.assign(PetSprite.prototype, {
         const vx = Number(payload && payload.vx);
         const vy = Number(payload && payload.vy);
         if (Number.isFinite(vx) && Number.isFinite(vy)) this.onDeskHit(toLocal(vx), toLocal(vy));
+        // 被撞方按同一套开关、速度门槛与播放态判断演撞击动画；飞行方已在自己那边播过，互不影响。
+        if (payload && payload.impact === true) {
+          this.playImpactAnim(Math.hypot(toLocal(vx), toLocal(vy)));
+        }
       });
     }
   },

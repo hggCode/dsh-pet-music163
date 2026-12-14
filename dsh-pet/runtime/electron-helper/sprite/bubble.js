@@ -56,9 +56,34 @@ Object.assign(PetSprite.prototype, {
     // 面板是外部塞进来的 DOM，重建 innerHTML 会把它自己抹掉，所以这一段只补显隐与让位。
     this.bubble.classList.toggle('dsh-pet-todo-bubble', this.todoOpen);
     if (this.todoOpen) {
-      this.bubble.classList.remove('is-whisper', 'is-clickable', 'is-expanded', S.MEME_BUBBLE_CLASS);
+      // 面板分支提前 return，必须在这里把槽位改掉：留着 'whisper' 会让点击分流把它当成戳破。
+      this.bubbleSlot = 'todo';
+      this.bubble.classList.remove(
+        'is-whisper',
+        'is-clickable',
+        'is-expanded',
+        S.MEME_BUBBLE_CLASS,
+        'dsh-pet-note-bubble',
+      );
       this.bubble.classList.add('is-on');
       window.__dshPetDebug.lastBubbleTitle = '待办事项';
+      this.syncInputBusy();
+      return;
+    }
+    // 笔记面板同样是外部塞进来的 DOM：只补显隐与让位，不重建 innerHTML（会把它自己抹掉）。
+    this.bubble.classList.toggle('dsh-pet-note-bubble', this.noteOpen);
+    if (this.noteOpen) {
+      // 同 todoOpen：占槽即改槽位，否则点击会被当成戳破碎碎念。
+      this.bubbleSlot = 'note';
+      this.bubble.classList.remove(
+        'is-whisper',
+        'is-clickable',
+        'is-expanded',
+        S.MEME_BUBBLE_CLASS,
+        'dsh-pet-todo-bubble',
+      );
+      this.bubble.classList.add('is-on');
+      window.__dshPetDebug.lastBubbleTitle = '笔记';
       this.syncInputBusy();
       return;
     }
@@ -119,14 +144,12 @@ Object.assign(PetSprite.prototype, {
     this.bubble.classList.remove('is-tier');
     if (slot === 'work') {
       const line = document.createElement('div');
-      line.className = 'pet-bub-row';
       line.textContent = this.workText;
       this.bubble.appendChild(line);
     } else if (slot === 'whisper') {
       // 配图（shared 生成的 <img> + 共用样式）：先看图再读话
       if (whisperImg) this.bubble.appendChild(whisperImg);
       const line = document.createElement('div');
-      line.className = 'pet-bub-row';
       line.textContent = this.whisperView[0]?.text ?? '';
       this.bubble.appendChild(line);
       // 语音状态角标：idle 时什么都不加；failed 用静音喇叭，表示这句没念出来
@@ -242,8 +265,7 @@ Object.assign(PetSprite.prototype, {
           }
           const div = document.createElement('div');
           if (r.role === 'error') div.className = 'pet-bub-err';
-          else if (r.role === 'sub') div.className = 'pet-bub-row pet-bub-sub';
-          else div.className = 'pet-bub-row';
+          else if (r.role === 'sub') div.className = 'pet-bub-sub';
           div.textContent = r.text;
           this.bubble.appendChild(div);
         }
@@ -264,7 +286,6 @@ Object.assign(PetSprite.prototype, {
     this.bubble.appendChild(title);
     if (view.emptyText !== undefined) {
       const line = document.createElement('div');
-      line.className = 'pet-bub-row';
       line.textContent = view.emptyText;
       this.bubble.appendChild(line);
       return;

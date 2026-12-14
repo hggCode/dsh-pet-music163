@@ -19,6 +19,8 @@ export interface ConfigMeta {
   memes?: string;
   /** 待办数据文件（一份用户级数据，不分宠物）。 */
   todos?: string;
+  /** 笔记数据文件（同样是用户级数据，与待办各存一个文件）。 */
+  notes?: string;
   /** 统一日志文件；桌面版没控制台，排障只看它。 */
   logs?: string;
   /** 插件落盘的全部位置（路径与是否已存在）。 */
@@ -60,6 +62,8 @@ export interface SaveFields {
   voiceNotifyEnabled: boolean;
   /** 语音识别实现 id；缺省表示不提交这一项，服务端保留原值。 */
   speechProvider?: string;
+  /** 余额服务商 id：空串 = 跟随当前对话服务商，是有效值，所以必填并总是提交。 */
+  balanceProvider: string;
   /** 长期记忆段（实现 id + PowerContext 参数）；缺省表示不提交这一项，服务端保留原值。 */
   memory?: MemoryConfig;
   /** 天气城市覆盖：空串 = 跟随 IP 自动定位，是有效值，所以必填而不是可选（清空必须能写回）。 */
@@ -69,6 +73,8 @@ export interface SaveFields {
   chatModel: ModelSelection;
   chatMemoryRounds: number;
   chatImageLimit: number;
+  /** 笔记面板的整体缩放倍率（1 = 标准）。 */
+  notePanelScale: number;
   font: FontConfig;
   musicEnabled: boolean;
   musicAppId: string;
@@ -112,6 +118,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     voiceTodoEnabled: fields.voiceTodoEnabled,
     voiceNotifyEnabled: fields.voiceNotifyEnabled,
     speechProvider: fields.speechProvider,
+    balanceProvider: fields.balanceProvider,
     memory: fields.memory,
     environmentCity: fields.environmentCity,
     physics: fields.physics,
@@ -119,6 +126,7 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     chatModel: fields.chatModel,
     chatMemoryRounds: fields.chatMemoryRounds,
     chatImageLimit: fields.chatImageLimit,
+    notePanelScale: fields.notePanelScale,
     font: fields.font,
     musicEnabled: fields.musicEnabled,
     musicAppId: fields.musicAppId,
@@ -140,6 +148,24 @@ export async function loadConfig(signal?: AbortSignal): Promise<MergedConfig | n
     if (!response.ok) return null;
     const body = (await response.json()) as MergedConfig & { ok?: unknown };
     // 业务失败也是 200：ok:false 不是成品配置，按读不到处理（否则会拿失败体去拍平）
+    if (body.ok === false) return null;
+    return body;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 读内置默认配置：设置页「恢复默认」的取值来源，形状与成品配置同源（顶层是条目名）。
+ *
+ * @returns 默认聚合；非 2xx、网络错误或业务失败时返回 `null`（调用方据此不提供恢复按钮）。
+ */
+export async function loadDefaults(): Promise<MergedConfig | null> {
+  try {
+    const response = await fetch(ROUTE_PATH + '/config/defaults');
+    if (!response.ok) return null;
+    const body = (await response.json()) as MergedConfig & { ok?: unknown };
+    // 业务失败同样是 200：默认文件读不到时不能拿失败体去解析
     if (body.ok === false) return null;
     return body;
   } catch {

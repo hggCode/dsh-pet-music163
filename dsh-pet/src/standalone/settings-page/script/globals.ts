@@ -10,7 +10,7 @@
 export function globalsScript(): string {
   return `
 function globalCards() {
-  return [globalFlagsCard, voiceCard, fontCard, physicsCard, motionCard, modelCard, memoryCard, environmentCard, advancedCard];
+  return [globalFlagsCard, voiceCard, balanceCard, fontCard, physicsCard, motionCard, modelCard, memoryCard, environmentCard, advancedCard];
 }
 
 function setGlobal(key, value) {
@@ -95,12 +95,31 @@ function voiceCard() {
   ]);
 }
 
+function balanceCard() {
+  const g = state.globals;
+  const providers = state.balanceProviders || [];
+  // 「跟随」是空值选项：它就是默认，所以这张卡没有单独的「恢复默认」
+  const options = [{ value: '', label: '跟随当前对话服务商' }].concat(
+    providers.map((item) => ({ value: item.id, label: item.name })),
+  );
+  return card('余额', '查余额用哪个服务商。默认跟随当前对话服务商，用同一家的密钥。', [
+    selectField('g-balance-provider', '余额服务商', g.balanceProvider, options, (value) => setGlobal('balanceProvider', value), '指定某一家时改用那一栏已保存的密钥；选项来自已注册的服务商，装了第三方余额插件才会出现更多。'),
+  ]);
+}
+
 function fontCard() {
   const g = state.globals;
   return card('外观与字体', '气泡、悬浮提示与对话窗共用的字体。', [
     selectField('g-font-family', '字体', g.font.family, FONT_IDS.map((id) => ({ value: id, label: id })), (value) => { g.font = Object.assign({}, g.font, { family: value }); }),
     numberField('g-font-size', '字号（px）', g.font.size, (value) => { g.font = Object.assign({}, g.font, { size: clampNumber(value, 4, 200, 21) }); }, { min: 4, max: 200, step: 1, hint: '只影响气泡与悬浮提示，对话窗字号不变。' }),
     toggleRow('g-font-follow', '字号随宠物大小缩放', '关掉后恒为上面的字号，不随窗口尺寸变化。', g.font.followPet, (value) => { g.font = Object.assign({}, g.font, { followPet: value }); }),
+    // 笔记面板大小：三档预设，只改面板的宽与高（一屏多读几行），不改文字大小——
+    // 文字仍由上面的「字号」决定。宽度锚在气泡字号上，所以紧凑档也不会窄于待办面板。
+    selectField('g-note-scale', '笔记面板大小', String(state.globals.notePanelScale), [
+      { value: '0.85', label: '紧凑' },
+      { value: '1', label: '标准' },
+      { value: '1.25', label: '宽松' },
+    ], (value) => setGlobal('notePanelScale', Number(value)), '只改面板的宽与高（一屏多读几行），文字大小仍由上面的字号决定；不影响气泡与待办面板。'),
   ]);
 }
 
@@ -118,6 +137,7 @@ function physicsCard() {
     toggleRow('g-ceiling', '顶部反弹', '关掉后上方没有边界，抛掷可以飞出屏幕顶部。', g.physics.ceilingBounce !== false, (value) => { g.physics = Object.assign({}, g.physics, { ceilingBounce: value }); }),
     toggleRow('g-collide', '宠物互相碰撞', '飞行中的宠物撞到其它宠物时按动量弹开。', g.physics.petCollision !== false, (value) => { g.physics = Object.assign({}, g.physics, { petCollision: value }); }),
     toggleRow('g-spring', '弹簧跟手', '开（默认）= 拖拽时用弹簧追指针，有一点延迟、手感柔和；关 = 刚性实时跟随，宠物直接贴住鼠标。不影响甩出力度。', g.physics.dragSpring !== false, (value) => { g.physics = Object.assign({}, g.physics, { dragSpring: value }); }),
+    toggleRow('g-tilt', '飞行倾斜', '开（默认）= 甩出去后身体随速度方向倾斜，落地或静止后回正；关 = 身体始终直立。只改姿态，不改飞行轨迹。', g.physics.flightTilt !== false, (value) => { g.physics = Object.assign({}, g.physics, { flightTilt: value }); }),
   ]);
 }
 

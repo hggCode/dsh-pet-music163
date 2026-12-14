@@ -39,6 +39,7 @@ export const de: Record<Key, string> = {
   shortcutRowCapture: 'Bildschirmfoto',
   shortcutRowPaste: 'Bild einfügen',
   shortcutRowTodo: 'Aufgaben',
+  shortcutRowNote: 'Notizen',
   shortcutRowSleep: 'Schlafen / Aufwachen',
   shortcutRowDisplay: 'Anzeigeposition',
   shortcutRowSidebar: 'Seitenleisten-Chat öffnen',
@@ -111,6 +112,8 @@ export const de: Record<Key, string> = {
   defaultConfig: 'Standardkonfiguration (schreibgeschützt, vollständige Referenz)',
   userConfig: 'Benutzerkonfiguration (eigene Überschreibungen)',
   todosFile: 'To-do-Daten (Listentext, Fälligkeit und Erledigt-Status; Löschen entspricht alle To-dos leeren)',
+  notesFile:
+    'Notizdaten (Titel, Text, Kategorie, Anheft-/Archivstatus und verknüpfte Aufgabe; Löschen entspricht alle Notizen leeren)',
   animationDir: 'Verzeichnis der Animations-Assets (Animationen anpassen/ergänzen)',
   memesDir: 'Verzeichnis der Meme-Bilder (Bilder anpassen/ergänzen)',
   logFile: 'Protokolldatei (für die Fehlersuche; kann geleert werden)',
@@ -197,6 +200,12 @@ export const de: Record<Key, string> = {
   optimizeQuery: 'Abfrage-Optimierung',
   optimizeQueryHint:
     'Aktiviert schreibt ein Modell den Satz in eine Suchabfrage um und hängt die letzten zwei Runden an, um Bezüge aufzulösen. Standardmäßig aus: Bezüge meinen meist das eben Gesagte, und diese Runden stehen schon im Verlauf.',
+  balanceTitle: 'Guthaben',
+  balanceHint: 'Welcher Anbieter das Guthaben abfragt; folgt standardmäßig dem aktuellen Chat-Anbieter.',
+  balanceProviderLabel: 'Guthaben-Anbieter',
+  balanceProviderHint:
+    'Welcher Anbieter das Guthaben abfragt. Standardmäßig folgt er dem aktuellen Chat-Anbieter und nutzt dessen gespeicherten Schlüssel; eine feste Auswahl nutzt den für diesen Anbieter gespeicherten Schlüssel. Die Auswahl stammt aus den registrierten Anbietern, mehr erscheinen erst mit Guthaben-Plugins von Drittanbietern.',
+  balanceProviderFollow: 'Aktuellem Chat-Anbieter folgen',
   speechProviderLabel: 'Spracherkennung',
   speechProviderHint:
     'Welche Implementierung die Aufnahme transkribiert. Mehrere Optionen erscheinen nur mit installiertem Spracheingabe-Plugin; die Auswahl wird gespeichert, ein fehlender Anbieter führt zu einem Fehler statt zu einem stillen Wechsel.',
@@ -220,6 +229,9 @@ export const de: Record<Key, string> = {
   environmentDetect: 'Erkennen',
   environmentDetected: 'Eingesetzt: {city}',
   environmentDetectFailed: 'Erkennung fehlgeschlagen – Stadt bitte manuell eintragen',
+  cardReset: 'Auf Standard zurücksetzen',
+  confirmReset:
+    'Auf Standard zurücksetzen? Die Felder dieser Karte werden auf die mitgelieferten Standardwerte zurückgesetzt und sofort gespeichert; Ihre Änderungen an dieser Karte gehen verloren.',
   physicsTitle: 'Physik (Zieh- und Wurfgefühl)',
   physicsHint:
     'Globaler Standard für alle Pets (ein Pet-Pack kann ihn in seiner Art-Datei überschreiben); wird beim „Speichern" in die Benutzerkonfiguration geschrieben (kein sofortiges Schreiben). Im Browser sofort wirksam, im Desktop-Modus, sobald das Speichern die Pet-Fenster neu lädt.',
@@ -241,9 +253,15 @@ export const de: Record<Key, string> = {
   physicsCeilingBounceHint: 'Aus: Würfe können oben aus dem Bildschirm fliegen (die Schwerkraft holt sie zurück)',
   physicsPetCollision: 'Pet-Kollisionen',
   physicsPetCollisionHint: 'Ein fliegendes Pet prallt mit Impulserhaltung von anderen ab (Masse ∝ Größe²)',
+  physicsImpactAnim: 'Aufprall-Animation',
+  physicsImpactAnimHint:
+    'Spielt beim Stoß gegen Bildschirm- oder Fensterrand oder beim Zusammenstoß mit einem anderen Pet eine zufällige Animation aus animations.impacts (eine laufende wird nicht unterbrochen)',
   physicsDragSpring: 'Feder-Folgen',
   physicsDragSpringHint:
     'An (Standard): Eine überdämpfte Feder folgt dem Zeiger, das Pet hängt leicht zurück und wirkt weich. Aus: starres Echtzeit-Folgen, das Pet klebt am Cursor. Die Wurfkraft bleibt unverändert.',
+  physicsFlightTilt: 'Neigung im Flug',
+  physicsFlightTiltHint:
+    'An (Standard): Der Körper neigt sich in Flugrichtung und richtet sich nach dem Landen oder Stillstand wieder auf. Aus: Der Körper bleibt immer aufrecht. Nur die Haltung – die Flugbahn bleibt gleich.',
   physicsHaptic: 'Kollisions-Vibration',
   physicsHapticHint:
     'Ein Impuls pro Treffer (Wand, Boden, Decke, andere Pets). Funktioniert in Chrome/Edge; nicht auf iOS oder in WebView-Hüllen wie Via. „Nicht stören“ blockiert die Vibration.',
@@ -263,6 +281,12 @@ export const de: Record<Key, string> = {
   fontSizeLabel: 'Schriftgröße (px)',
   fontSizeHint:
     'Schriftgröße des Blasentexts; Tooltip und kleinere Zeilen in der Blase skalieren anteilig. Bereich 4–200.',
+  notePanelScaleLabel: 'Größe des Notizfensters',
+  notePanelScaleHint:
+    'Betrifft nur den Rahmen des Notizfensters: Kompakt / Standard / Groß ändern die Fenstergröße (mehr Zeilen auf einen Blick); die Schriftgröße folgt weiterhin der Einstellung oben. Sprechblasen und Aufgabenliste bleiben unberührt.',
+  'notePanelScale.compact': 'Kompakt',
+  'notePanelScale.standard': 'Standard',
+  'notePanelScale.loose': 'Groß',
   fontFollowToggle: 'Schriftgröße mit Pet-Größe skalieren',
   fontFollowToggleHint:
     'An (Standard): die Schrift wächst mit dem Pet – bei 462 px Breite entspricht sie genau der obigen Größe. Aus: die Größe bleibt unabhängig von der Pet-Größe konstant.',
@@ -302,6 +326,8 @@ export const de: Record<Key, string> = {
   chatImageLimitHint:
     'Wie viele Memes beim Chat höchstens an das Modell gelistet werden („erste N" = die ersten N in der Konfiguration; was bevorzugt gesendet werden soll, nach vorne verschieben). Die ganze Liste wird an jede Nachricht angehängt, Token wachsen linear mit der Anzahl – eine lange Liste kostet nur. Mit der Grenze auf die ersten N wählt das Modell nur daraus. 0 = keine Grenze (alles senden). Integrierter Standard 10. Globaler Standard für alle Pets (ein Pet-Pack kann ihn in seiner Art-Datei überschreiben). Nur Chat-Auswahl: Flüstern führt nur das gezogene Meme mit.',
   invalidChatImageLimit: 'Bitte das Limit für Chat-Bilder prüfen: Zahl ≥ 0 erforderlich (0 = keine Grenze).',
+  invalidNotePanelScale:
+    'Die Größe des Notizfensters muss eine positive Zahl sein (0,8–1,5; Werte außerhalb werden begrenzt).',
   notifyTest: 'Testbenachrichtigung',
   notifyTestOk: 'Testbenachrichtigung gesendet – bitte unten rechts auf dem Desktop prüfen.',
   notifyDenyUnsupported:

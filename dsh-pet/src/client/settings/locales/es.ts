@@ -41,6 +41,7 @@ export const es: Record<Key, string> = {
   shortcutRowCapture: 'Captura de pantalla',
   shortcutRowPaste: 'Pegar imagen',
   shortcutRowTodo: 'Tareas',
+  shortcutRowNote: 'Notas',
   shortcutRowSleep: 'Dormir / despertar',
   shortcutRowDisplay: 'Posición de visualización',
   shortcutRowSidebar: 'Abrir el chat lateral',
@@ -114,6 +115,8 @@ export const es: Record<Key, string> = {
   userConfig: 'Configuración del usuario (sobrescrituras personalizadas)',
   todosFile:
     'Datos de tareas (texto de la lista, hora de vencimiento y estado de completado; borrarlo vacía todas las tareas)',
+  notesFile:
+    'Datos de notas (título, texto, categoría, estado de fijado/archivado y tarea vinculada; borrarlos vacía todas las notas)',
   animationDir: 'Directorio de recursos de animación (añade o personaliza animaciones aquí)',
   memesDir: 'Directorio de imágenes de memes (añade o personaliza imágenes aquí)',
   logFile: 'Archivo de registro (para diagnóstico; se puede vaciar)',
@@ -200,6 +203,12 @@ export const es: Record<Key, string> = {
   optimizeQuery: 'Optimización de consultas',
   optimizeQueryHint:
     'Al activarlo, un modelo reescribe tu frase como consulta de búsqueda y adjunta los dos últimos turnos para resolver referencias. Desactivado por defecto: las referencias suelen apuntar a lo que se acaba de decir y esos turnos ya están en el historial.',
+  balanceTitle: 'Saldo',
+  balanceHint: 'Qué proveedor consulta el saldo; por defecto sigue al proveedor de chat actual.',
+  balanceProviderLabel: 'Proveedor del saldo',
+  balanceProviderHint:
+    'Qué proveedor consulta el saldo. Por defecto sigue al proveedor de chat y reutiliza su clave guardada; si eliges uno concreto, usa la clave guardada de ese proveedor. Las opciones salen de los proveedores registrados, así que solo aparecen más con plugins de saldo de terceros.',
+  balanceProviderFollow: 'Seguir el proveedor de chat',
   speechProviderLabel: 'Reconocimiento de voz',
   speechProviderHint:
     'Qué implementación transcribe la grabación. Solo aparecen varias opciones si hay un complemento de entrada de voz instalado; la elección se guarda y un proveedor ausente falla en vez de cambiarse solo.',
@@ -223,6 +232,9 @@ export const es: Record<Key, string> = {
   environmentDetect: 'Detectar',
   environmentDetected: 'Rellenado: {city}',
   environmentDetectFailed: 'No se pudo detectar: escribe la ciudad a mano',
+  cardReset: 'Restaurar valores',
+  confirmReset:
+    '¿Restaurar valores? Los campos de esta tarjeta volverán a los valores predeterminados incluidos y se guardarán de inmediato; perderás los cambios de esta tarjeta.',
   physicsTitle: 'Física (sensación al arrastrar y lanzar)',
   physicsHint:
     'Valor predeterminado global, compartido por todas las mascotas (un pet pack puede sobrescribirlo en el archivo de su propio tipo); se escribe en la configuración del usuario al "Guardar" (nunca al instante). En el navegador se aplica al instante; en el escritorio se aplica cuando Guardar recarga las ventanas de mascotas.',
@@ -245,9 +257,15 @@ export const es: Record<Key, string> = {
     'Desactívalo para que un lanzamiento pueda salir por la parte superior de la pantalla (la gravedad sigue tirando de él hacia abajo)',
   physicsPetCollision: 'Colisiones entre mascotas',
   physicsPetCollisionHint: 'Una mascota en vuelo rebota contra las demás conservando el momento (masa ∝ tamaño²)',
+  physicsImpactAnim: 'Animación de impacto',
+  physicsImpactAnimHint:
+    'Al chocar con el borde de la pantalla o de la ventana, o con otra mascota, reproduce una animación aleatoria de animations.impacts (la que se está reproduciendo no se interrumpe)',
   physicsDragSpring: 'Seguimiento con muelle',
   physicsDragSpringHint:
     'Activado (predeterminado): un muelle sobreamortiguado sigue al puntero, la mascota va un poco por detrás y el tacto es suave. Desactivado: seguimiento rígido en tiempo real, la mascota se pega al cursor. No afecta a la fuerza de lanzamiento.',
+  physicsFlightTilt: 'Inclinación en vuelo',
+  physicsFlightTiltHint:
+    'Activado (predeterminado): el cuerpo se inclina hacia la dirección de la velocidad y vuelve a enderezarse al aterrizar o detenerse. Desactivado: el cuerpo siempre queda erguido. Solo cambia la postura, no la trayectoria.',
   physicsHaptic: 'Vibración al chocar',
   physicsHapticHint:
     'Una vibración por impacto (paredes, suelo, techo, otras mascotas). Funciona en Chrome/Edge; no en iOS ni en navegadores WebView como Via. El modo No molestar la bloquea.',
@@ -268,6 +286,12 @@ export const es: Record<Key, string> = {
   fontSizeLabel: 'Tamaño de fuente (px)',
   fontSizeHint:
     'Tamaño del texto del globo; el tooltip y las líneas pequeñas dentro del globo se escalan en proporción. Rango 4–200.',
+  notePanelScaleLabel: 'Tamaño del panel de notas',
+  notePanelScaleHint:
+    'Solo afecta al tamaño del panel de notas: compacto / estándar / amplio cambian el tamaño del panel (más líneas a la vista); el tamaño del texto sigue dependiendo del ajuste de arriba. Los bocadillos y la lista de tareas no cambian.',
+  'notePanelScale.compact': 'Compacto',
+  'notePanelScale.standard': 'Estándar',
+  'notePanelScale.loose': 'Amplio',
   fontFollowToggle: 'Escalar la fuente con el tamaño de la mascota',
   fontFollowToggleHint:
     'Activado (predeterminado): la fuente crece con la mascota; con 462 px de ancho es exactamente el tamaño de arriba. Desactivado: el tamaño queda fijo sin importar el tamaño de la mascota.',
@@ -307,6 +331,8 @@ export const es: Record<Key, string> = {
   chatImageLimitHint:
     'Cuántos memes como máximo se listan al modelo durante el chat ("los primeros N" = los N que escribiste primero en la configuración; mueve al frente los que quieras enviar). Esa lista completa se adjunta a cada mensaje y los tokens crecen de forma lineal con la cantidad, así que una lista larga es puro gasto; limitarla a los primeros N hace que el modelo elija solo entre esos. 0 = sin límite (enviar todo). Valor integrado predeterminado: 10. Valor predeterminado global, compartido por todas las mascotas (un pet pack puede sobrescribirlo en el archivo de su propio tipo). Solo afecta a la selección de imágenes del chat: un susurro lleva solo el meme que sacó.',
   invalidChatImageLimit: 'Revisa el límite de imágenes del chat: debe ser un número ≥ 0 (0 = sin límite).',
+  invalidNotePanelScale:
+    'El tamaño del panel de notas debe ser un número positivo (0,8–1,5; los valores fuera de rango se ajustan).',
   notifyTest: 'Probar notificación',
   notifyTestOk: 'Notificación de prueba enviada; mírala abajo a la derecha del escritorio.',
   notifyDenyUnsupported: 'Este entorno no admite notificaciones del sistema (no hay API Notification).',

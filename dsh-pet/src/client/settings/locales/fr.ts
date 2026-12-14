@@ -40,6 +40,7 @@ export const fr: Record<Key, string> = {
   shortcutRowCapture: 'Capture d’écran',
   shortcutRowPaste: 'Coller une image',
   shortcutRowTodo: 'Tâches',
+  shortcutRowNote: 'Notes',
   shortcutRowSleep: 'Dormir / réveiller',
   shortcutRowDisplay: 'Position d’affichage',
   shortcutRowSidebar: 'Ouvrir le chat latéral',
@@ -112,6 +113,8 @@ export const fr: Record<Key, string> = {
   defaultConfig: 'Configuration par défaut (lecture seule, référence complète)',
   userConfig: 'Configuration utilisateur (remplacements personnalisés)',
   todosFile: 'Données de tâches (texte, échéance et état ; les supprimer vide toutes les tâches)',
+  notesFile:
+    'Données de notes (titre, contenu, catégorie, état épinglé/archivé et tâche liée ; les supprimer vide toutes les notes)',
   animationDir: 'Dossier des animations (pour ajouter ou personnaliser des animations)',
   memesDir: 'Dossier des mèmes (pour ajouter ou personnaliser des images)',
   logFile: 'Fichier journal (pour le dépannage ; peut être vidé)',
@@ -198,6 +201,12 @@ export const fr: Record<Key, string> = {
   optimizeQuery: 'Optimisation des requêtes',
   optimizeQueryHint:
     'Activé, un modèle réécrit votre phrase en requête de recherche et joint les deux derniers tours pour résoudre les références. Désactivé par défaut : les références visent en général ce qui vient d’être dit, déjà présent dans l’historique.',
+  balanceTitle: 'Solde',
+  balanceHint: 'Quel fournisseur interroge le solde ; suit par défaut le fournisseur de discussion.',
+  balanceProviderLabel: 'Fournisseur du solde',
+  balanceProviderHint:
+    'Quel fournisseur interroge le solde. Par défaut, il suit le fournisseur de discussion et réutilise sa clé enregistrée ; en choisir un précis utilise la clé enregistrée pour celui-ci. Les options viennent des fournisseurs enregistrés : il en apparaît davantage avec des greffons de solde tiers.',
+  balanceProviderFollow: 'Suivre le fournisseur de discussion',
   speechProviderLabel: 'Reconnaissance vocale',
   speechProviderHint:
     "Quelle implémentation transcrit l'enregistrement. Plusieurs options n'apparaissent qu'avec un plugin de saisie vocale installé ; le choix est enregistré et un fournisseur absent échoue au lieu de basculer.",
@@ -221,6 +230,9 @@ export const fr: Record<Key, string> = {
   environmentDetect: 'Détecter',
   environmentDetected: 'Rempli : {city}',
   environmentDetectFailed: 'Échec de la détection — saisissez la ville manuellement',
+  cardReset: 'Rétablir les valeurs',
+  confirmReset:
+    'Rétablir les valeurs ? Les champs de cette carte reviendront aux valeurs par défaut intégrées et seront enregistrés immédiatement ; vos modifications sur cette carte seront perdues.',
   physicsTitle: 'Physique (ressenti du glisser-lancer)',
   physicsHint:
     "Valeurs par défaut globales, partagées par tous les compagnons (un pet pack peut les remplacer dans son propre fichier de type) ; écrites dans la configuration utilisateur lors de l'enregistrement (jamais immédiatement). Appliquées immédiatement dans le navigateur ; sur le bureau, après que l'enregistrement a rechargé les fenêtres des compagnons.",
@@ -244,9 +256,15 @@ export const fr: Record<Key, string> = {
   physicsPetCollision: 'Collisions entre compagnons',
   physicsPetCollisionHint:
     'Un compagnon en vol rebondit sur les autres en conservant la quantité de mouvement (masse ∝ taille²)',
+  physicsImpactAnim: "Animation d'impact",
+  physicsImpactAnimHint:
+    "Au choc contre le bord de l'écran ou de la fenêtre, ou contre un autre pet, joue une animation aléatoire d'animations.impacts (celle en cours n'est jamais interrompue)",
   physicsDragSpring: 'Suivi à ressort',
   physicsDragSpringHint:
     "Activé (par défaut) : un ressort sur-amorti suit le pointeur, le compagnon accuse un léger retard et le rendu est souple. Désactivé : suivi rigide en temps réel, le compagnon colle au curseur. La force de lancer n'est pas modifiée.",
+  physicsFlightTilt: 'Inclinaison en vol',
+  physicsFlightTiltHint:
+    "Activé (par défaut) : le corps s'incline dans la direction de la vitesse et se redresse à l'atterrissage ou à l'arrêt. Désactivé : le corps reste toujours droit. Seule la posture change, pas la trajectoire.",
   physicsHaptic: 'Vibration aux collisions',
   physicsHapticHint:
     'Une vibration par impact (murs, sol, plafond, autres compagnons). Fonctionne dans Chrome/Edge ; pas sur iOS ni dans les coques WebView comme Via. Le mode Ne pas déranger la bloque.',
@@ -267,6 +285,12 @@ export const fr: Record<Key, string> = {
   fontSizeLabel: 'Taille de police (px)',
   fontSizeHint:
     "Taille du texte des bulles ; l'infobulle et les petites lignes de la bulle suivent proportionnellement. Plage 4 à 200.",
+  notePanelScaleLabel: 'Taille du panneau de notes',
+  notePanelScaleHint:
+    "N'affecte que la taille du panneau de notes : compact / standard / large changent la taille du panneau (plus de lignes visibles) ; la taille du texte suit toujours le réglage ci-dessus. Les bulles et la liste des tâches ne changent pas.",
+  'notePanelScale.compact': 'Compact',
+  'notePanelScale.standard': 'Standard',
+  'notePanelScale.loose': 'Large',
   fontFollowToggle: "Mettre la police à l'échelle du compagnon",
   fontFollowToggleHint:
     'Activé (par défaut) : la police grandit avec le compagnon — à 462 px de largeur, elle correspond exactement à la taille ci-dessus. Désactivé : la taille reste fixe quelle que soit la taille du compagnon.',
@@ -306,6 +330,8 @@ export const fr: Record<Key, string> = {
   chatImageLimitHint:
     'Nombre maximal de mèmes proposés au modèle pendant la discussion (« N premiers » = les N premières entrées de la configuration ; déplacez en tête celles que vous voulez voir partir en priorité). Toute la liste est jointe à chaque message et les tokens croissent linéairement avec le nombre, donc une longue liste coûte cher ; la limiter aux N premières restreint le choix du modèle à celles-là. 0 = aucune limite (tout envoyer). Valeur intégrée par défaut : 10. Valeur globale par défaut, partagée par tous les compagnons (un pet pack peut la remplacer dans son propre fichier de type). Discussion uniquement — un murmure ne porte que le mème tiré.',
   invalidChatImageLimit: "Vérifiez la limite d'images de discussion : il faut un nombre ≥ 0 (0 = aucune limite).",
+  invalidNotePanelScale:
+    'La taille du panneau de notes doit être un nombre positif (0,8–1,5 ; les valeurs hors plage sont bornées).',
   notifyTest: 'Tester la notification',
   notifyTestOk: 'Notification de test envoyée — regardez en bas à droite de votre bureau.',
   notifyDenyUnsupported:

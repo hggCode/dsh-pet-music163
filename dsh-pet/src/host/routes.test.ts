@@ -122,7 +122,7 @@ before(() => {
     commands: { register: () => noop },
     logger: { warn: () => {}, info: () => {}, debug: () => {}, error: () => {} },
     // 固定返回一个"没登记余额接口"的服务商：POST /balance 的路径因此是确定的
-    // （matchBalanceProvider 不命中 → S 里写 ok:false/unsupported，而不是靠抛错走到 fetch-error）
+    // （resolveBalanceProvider 不命中 → S 里写 ok:false/unsupported，而不是靠抛错走到 fetch-error）
     agentDefaultModel: { currentSelection: () => ({ provider: 'no-such-provider', model: 'x' }) },
     credentials: { resolve: async () => undefined },
     // 模型清单路由的数据源（与 DSH 模型选择器同源的宿主 llm 服务）：一个正常服务商 +
@@ -292,6 +292,22 @@ describe('/state + /balance —— 轮询统一状态与余额动作端点', () 
 
   test('GET /balance 已删除 → 405（数据只有 /state 一个出口）', async () => {
     assert.equal((await call('/dsh-pet-7340/balance', 'GET')).status, 405);
+  });
+
+  test('GET /balance/providers：返回服务商目录，内置按登记顺序排在前', async () => {
+    const r = await call('/dsh-pet-7340/balance/providers');
+    assert.equal(r.status, 200);
+    const body = JSON.parse(r.body) as { ok: boolean; providers: Array<{ id: string; name: string }> };
+    assert.equal(body.ok, true);
+    assert.deepEqual(
+      body.providers.slice(0, 4).map((entry) => entry.id),
+      ['opencode-go', 'commandcode', 'deepseek-official', 'deepseek-account'],
+      '目录顺序即装配层的登记顺序',
+    );
+    for (const entry of body.providers) {
+      assert.deepEqual(Object.keys(entry).sort(), ['id', 'name'], '目录项只带 id 与 name');
+    }
+    assert.equal((await call('/dsh-pet-7340/balance/providers', 'POST')).status, 405, '只读端点不接受写');
   });
 
   test('POST /balance 之后：余额出现在 S 里，且带 manual 标记（前端据此必弹文字说明）', async () => {
@@ -790,6 +806,32 @@ describe('/pet-display —— 业务失败 200 + 实体，协议失败用真实�
   });
 });
 
+describe('/page-visible —— 页面可见性上报接线', () => {
+  test('POST true → 200 回显（说明处理器已进分发链）', async () => {
+    const r = await call('/dsh-pet-7340/page-visible', 'POST', JSON.stringify({ visible: true }));
+    assert.equal(r.status, 200);
+    assert.deepEqual(JSON.parse(r.body), { ok: true, visible: true });
+  });
+
+  test('GET → 405 method-not-allowed（方法错是协议失败）', async () => {
+    const r = await call('/dsh-pet-7340/page-visible');
+    assert.equal(r.status, 405);
+    assert.equal((JSON.parse(r.body) as { reason: string }).reason, 'method-not-allowed');
+  });
+
+  test('坏 JSON → 400 invalid-json；非布尔 → 200 bad-request', async () => {
+    const broken = await call('/dsh-pet-7340/page-visible', 'POST', '{ 不是 json');
+    assert.equal(broken.status, 400);
+    assert.equal((JSON.parse(broken.body) as { reason: string }).reason, 'invalid-json');
+
+    const wrong = await call('/dsh-pet-7340/page-visible', 'POST', JSON.stringify({ visible: 'yes' }));
+    assert.equal(wrong.status, 200);
+    const body = JSON.parse(wrong.body) as { ok: boolean; reason: string };
+    assert.equal(body.ok, false);
+    assert.equal(body.reason, 'bad-request');
+  });
+});
+
 describe('/work-status —— 外部写入工作状态', () => {
   type StateBody = { sections: { workStatus: { data: { state: string | null; task: string | null } } } };
   const work = async () => JSON.parse((await call('/dsh-pet-7340/state')).body) as StateBody;
@@ -859,8 +901,13 @@ describe('/work-status —— 外部写入工作状态', () => {
 
 describe('对外 Cordis 服务 —— 第三方注册余额查询', () => {
   interface BalanceApi {
-    register: (def: { id: string; fetch: (ctx: { provider: string }) => Promise<unknown> }) => () => void;
-    list: () => { builtin: string[]; external: string[] };
+    register: (def: {
+      id: string;
+      name: string;
+      credential?: { mode: 'ref'; ref: string } | { mode: 'none' };
+      fetch: (ctx: { provider: string; key: string }) => Promise<unknown>;
+    }) => () => void;
+    list: () => { providers: ReadonlyArray<{ id: string; name: string }> };
   }
   const api = (): BalanceApi => {
     const value = provided.get('petApi7340') as { balance?: BalanceApi } | undefined;
@@ -876,16 +923,21 @@ describe('对外 Cordis 服务 —— 第三方注册余额查询', () => {
   });
 
   test('通过服务注册后 list 可见，调用 disposer 后消失', () => {
+    const hasPlugin = (): boolean =>
+      api()
+        .list()
+        .providers.some((entry) => entry.id === 'route-test-plugin');
     const dispose = api().register({
       id: 'route-test-plugin',
+      name: 'route-test-plugin 服务商',
       fetch: async ({ provider }) => ({ ok: true, provider, shape: 'points', data: { unit: '积分', total: '1' } }),
     });
     try {
-      assert.ok(api().list().external.includes('route-test-plugin'));
+      assert.ok(hasPlugin(), '第三方注册后出现在同一份目录里');
     } finally {
       dispose();
     }
-    assert.equal(api().list().external.includes('route-test-plugin'), false);
+    assert.equal(hasPlugin(), false);
   });
 });
 
@@ -893,6 +945,7 @@ describe('对外 Cordis 服务 —— 第三方注册记忆', () => {
   interface MemoryApi {
     register: (def: { id: string; name: string; recall?: () => undefined }) => () => void;
     list: () => { providers: Array<{ id: string; name: string }> };
+    resolve: (id: string) => { id: string };
   }
   const api = (): MemoryApi => {
     const value = provided.get('petApi7340') as { memory?: MemoryApi } | undefined;
@@ -900,11 +953,23 @@ describe('对外 Cordis 服务 —— 第三方注册记忆', () => {
     return value.memory;
   };
 
-  test('挂出的是 register + list（没有 unregister：注销走 register 的返回值）', () => {
+  test('挂出的是 register + list + resolve（没有 unregister：注销走 register 的返回值）', () => {
     const memory = api() as unknown as Record<string, unknown>;
     assert.equal(typeof memory.register, 'function');
     assert.equal(typeof memory.list, 'function');
+    assert.equal(typeof memory.resolve, 'function');
     assert.equal('unregister' in memory, false);
+  });
+
+  test('resolve：已注册的给出那一份实例，未注册的回落内置', () => {
+    const def = { id: 'route-test-resolve', name: '解析测试', recall: () => undefined };
+    const dispose = api().register(def);
+    try {
+      assert.equal(api().resolve('route-test-resolve'), def, '拿到的必须是注册时那一份，不是副本');
+    } finally {
+      dispose();
+    }
+    assert.equal(api().resolve('route-test-resolve').id, NATIVE_MEMORY_ID);
   });
 
   test('通过服务注册后 list 与解析都看得到，disposer 后回落内置', () => {
@@ -959,6 +1024,82 @@ describe('/todos —— 待办清单的完整往返', () => {
     const after = JSON.parse((await call('/dsh-pet-7340/todos')).body) as { todos: Array<{ id: string }> };
     assert.equal(
       after.todos.some((todo) => todo.id === created.todo.id),
+      false,
+      '删除后不得再出现在清单里',
+    );
+  });
+});
+
+describe('/notes —— 笔记清单的完整往返', () => {
+  test('新建 → 列表 → 改 → 关联待办 → 删待办后自动解绑 → 删除', async () => {
+    // ① 先建一条待办，作为关联目标
+    const todoCreated = JSON.parse(
+      (await call('/dsh-pet-7340/todos', 'POST', JSON.stringify({ text: '常州大屏改版', dueAt: null }))).body,
+    ) as { ok: boolean; todo: { id: string } };
+    const todoId = todoCreated.todo.id;
+
+    // ② 建一篇关联它的笔记：空标题必须回落默认文案
+    const create = await call(
+      '/dsh-pet-7340/notes',
+      'POST',
+      JSON.stringify({ body: '## 部署\n\n- build-images', category: '部署', todoId }),
+    );
+    assert.equal(create.status, 200);
+    const created = JSON.parse(create.body) as {
+      ok: boolean;
+      note: { id: string; title: string; body: string; category: string | null; todoId: string | null };
+    };
+    assert.equal(created.ok, true);
+    assert.equal(created.note.title, '未命名笔记');
+    assert.equal(created.note.body, '## 部署\n\n- build-images');
+    assert.equal(created.note.category, '部署');
+    assert.equal(created.note.todoId, todoId);
+    const noteId = created.note.id;
+
+    // ③ 清单里能看到它，且正文随清单一次性返回（没有 GET /notes/{id}）
+    const listed = JSON.parse((await call('/dsh-pet-7340/notes')).body) as {
+      notes: Array<{ id: string; body: string }>;
+    };
+    const found = listed.notes.find((note) => note.id === noteId);
+    assert.ok(found, '新建的笔记必须出现在清单里');
+    assert.equal(found?.body, '## 部署\n\n- build-images');
+
+    // ④ 待办那条要带上 noteCount（宿主 join 得出，不落盘）
+    const todosWithCount = JSON.parse((await call('/dsh-pet-7340/todos')).body) as {
+      todos: Array<{ id: string; noteCount: number }>;
+    };
+    assert.equal(
+      todosWithCount.todos.find((todo) => todo.id === todoId)?.noteCount,
+      1,
+      '被笔记关联的待办必须带上 noteCount',
+    );
+
+    // ⑤ 改笔记
+    const patched = JSON.parse(
+      (await call('/dsh-pet-7340/notes/' + noteId, 'PATCH', JSON.stringify({ title: '部署命令', isPinned: true })))
+        .body,
+    ) as { ok: boolean; note: { title: string; isPinned: boolean } };
+    assert.equal(patched.ok, true);
+    assert.equal(patched.note.title, '部署命令');
+    assert.equal(patched.note.isPinned, true);
+
+    // ⑥ 删掉待办：笔记留下、关联被清掉
+    assert.equal(JSON.parse((await call('/dsh-pet-7340/todos/' + todoId, 'DELETE')).body).removed as number, 1);
+    const afterDetach = JSON.parse((await call('/dsh-pet-7340/notes')).body) as {
+      notes: Array<{ id: string; todoId: string | null }>;
+    };
+    const detached = afterDetach.notes.find((note) => note.id === noteId);
+    assert.ok(detached, '删待办不得连带删掉笔记');
+    assert.equal(detached?.todoId, null, '删待办后必须解绑');
+
+    // ⑦ 删笔记
+    const removed = JSON.parse((await call('/dsh-pet-7340/notes/' + noteId, 'DELETE')).body) as {
+      removed: number;
+    };
+    assert.equal(removed.removed, 1);
+    const after = JSON.parse((await call('/dsh-pet-7340/notes')).body) as { notes: Array<{ id: string }> };
+    assert.equal(
+      after.notes.some((note) => note.id === noteId),
       false,
       '删除后不得再出现在清单里',
     );

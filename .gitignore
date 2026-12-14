@@ -48,6 +48,9 @@ music163-key.md
 # ── 本地 npm 生成，上游用 pnpm-lock.yaml，不入库 ──
 dsh-pet/package-lock.json
 
+# ── dsh-pet 独立模式本地数据目录（托盘切换后写到这里，不入仓库）──
+dsh-pet/data/
+
 # ── IDE / 编辑器 ──
 .idea/
 .vscode/

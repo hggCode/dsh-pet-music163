@@ -11,7 +11,14 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { flattenPetList, readAllConfig } from '../host/config.ts';
+import { localDataDir } from '../host/dsh-home.ts';
 import { dshHomeDir, packageRoot } from '../host/helper-process.ts';
+import {
+  DATA_DIR_ENV,
+  LOCAL_DATA_DIR_ENV,
+  resolveStartupDataDir,
+  setLocalDataEnabled,
+} from '../host/pet-data-location.ts';
 import { apply } from '../host/index.ts';
 import { defaultLog, setDefaultLogger } from '../host/log-file.ts';
 import { runCheck, packageVersion } from './check.ts';
@@ -26,9 +33,9 @@ import { serviceLabel } from './services.ts';
 import { ROUTE_SEGMENT } from '../shared/constants.ts';
 
 /** 启动独立模式：先起服务拿到端口，再 apply。 */
-async function run(logger: StandaloneLogger, options: { port: number }): Promise<void> {
+async function run(logger: StandaloneLogger, options: { port: number }, dataRoot: string): Promise<void> {
   const home = dshHomeDir();
-  const paths = configPathsFor(packageRoot, home);
+  const paths = configPathsFor(packageRoot, home, dataRoot);
 
   // 包内默认配置缺失时宿主半侧每个请求都会失败，先给可操作的诊断。
   if (!existsSync(paths.defaultFile)) {
@@ -118,21 +125,33 @@ async function run(logger: StandaloneLogger, options: { port: number }): Promise
   apply(context.ctx);
 
   let pets: Record<string, unknown>[] = [];
+  let merged: Record<string, Record<string, unknown>> = {};
   let configSource = paths.userFile;
   try {
-    pets = flattenPetList(readAllConfig(paths));
+    merged = readAllConfig(paths);
+    pets = flattenPetList(merged);
     if (!existsSync(paths.userFile)) configSource = `${paths.userFile}（不存在 → 用包内默认）`;
   } catch (error) {
     logger.warn(
       `读配置失败（服务照常运行，相关端点会显式报错）：${error instanceof Error ? error.message : String(error)}`,
     );
   }
+  /** 余额那一行：显式指定的服务商优先，否则说明跟随谁。 */
+  const describeBalance = (configured: string, chat: string): string => {
+    if (configured) return `使用指定的服务商 ${serviceLabel(configured)}，设置页点「查询余额」取数`;
+    if (chat === 'custom') {
+      return '自定义服务商没有余额接口；要查余额就把服务商换成 DeepSeek 官方 / opencode Go / commandcode';
+    }
+    return `跟随服务商 ${serviceLabel(chat)}，设置页点「查询余额」取数`;
+  };
+  const configuredBalance = typeof merged.main?.balanceProvider === 'string' ? merged.main.balanceProvider.trim() : '';
   const desktopVisible = pets.filter(isDesktopVisible);
   for (const line of [
     '',
     '===== dsh-pet 独立模式（不需要 DSH）=====',
     `  插件        dsh-pet@${packageVersion(packageRoot)}  ${packageRoot}`,
     `  路由        http://127.0.0.1:${server.port}${ROUTE_SEGMENT}/`,
+    `  数据目录    ${dataRoot}${dataRoot === localDataDir(packageRoot) ? '（程序目录）' : '（默认 DSH 目录）'}`,
     `  配置        ${configSource}`,
     `  宠物        ${describePets(pets)}`,
     desktopVisible.length === 0
@@ -141,9 +160,7 @@ async function run(logger: StandaloneLogger, options: { port: number }): Promise
     ai.isReady()
       ? '  AI          本机 API 已启用；自动碎碎念遵循设置页开关'
       : '  AI          未配置或未启用，不发送模型请求；右键“打开 AI 设置”后在本机填写',
-    ai.getSettings().service === 'custom'
-      ? '  余额        自定义服务商没有余额接口；要查余额就把服务商换成 DeepSeek 官方 / opencode Go / commandcode'
-      : `  余额        跟随服务商 ${serviceLabel(ai.getSettings().service)}，设置页点「查询余额」取数`,
+    '  余额        ' + describeBalance(configuredBalance, ai.getSettings().service),
     '  不可用      会话工作状态 / DSH 系统通知',
     '  退出        Ctrl+C、POST /shutdown，或桌面托盘菜单的「退出」',
     '',
@@ -168,12 +185,19 @@ async function main(): Promise<number> {
     console.log(USAGE);
     return 0;
   }
+  const home = dshHomeDir();
+  const localDataRoot = localDataDir(packageRoot);
+  // 先按标记定好数据根再建 logger：日志路径同样从数据根派生，顺序反了会写进切换前的目录。
+  if (options.dataLocation) setLocalDataEnabled(localDataRoot, options.dataLocation === 'local');
+  const dataRoot = resolveStartupDataDir(home, localDataRoot);
+  process.env[DATA_DIR_ENV] = dataRoot;
+  process.env[LOCAL_DATA_DIR_ENV] = localDataRoot;
   // 独立模式常常没有终端，日志必须同时落盘；插件会复用同一个 logger。
-  const logger = createStandaloneLogger({ file: join(dshHomeDir(), 'dsh-pet', 'logs.txt') });
+  const logger = createStandaloneLogger({ file: join(dataRoot, 'logs.txt') });
   // 纯模块没有 ctx.logger，靠默认出口落盘。
   setDefaultLogger(logger);
-  if (options.check) return runCheck(logger);
-  await run(logger, options);
+  if (options.check) return runCheck(logger, dataRoot);
+  await run(logger, options, dataRoot);
   return 0;
 }
 

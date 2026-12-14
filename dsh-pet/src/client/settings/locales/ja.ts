@@ -39,6 +39,7 @@ export const ja: Record<Key, string> = {
   shortcutRowCapture: 'スクリーンショット',
   shortcutRowPaste: '画像を貼り付け',
   shortcutRowTodo: 'ToDo',
+  shortcutRowNote: 'ノート',
   shortcutRowSleep: '寝る / 起きる',
   shortcutRowDisplay: '表示位置',
   shortcutRowSidebar: 'サイドバーの会話を開く',
@@ -111,6 +112,8 @@ export const ja: Record<Key, string> = {
   defaultConfig: 'デフォルト設定（読み取り専用、完全なリファレンス）',
   userConfig: 'ユーザー設定（カスタム上書き）',
   todosFile: 'ToDo データ（リストの内容、期限、完了状態。削除すると ToDo がすべて消えます）',
+  notesFile:
+    'ノートデータ（タイトル、本文、カテゴリ、ピン留め/アーカイブ状態、関連 ToDo。削除するとノートがすべて消えます）',
   animationDir: 'アニメーション素材ディレクトリ（アニメーションをカスタマイズ / 追加できます）',
   memesDir: 'ミーム画像ディレクトリ（画像をカスタマイズ / 追加できます）',
   logFile: 'ログファイル（トラブルシューティング用。消去しても問題ありません）',
@@ -193,6 +196,12 @@ export const ja: Record<Key, string> = {
   optimizeQuery: 'クエリ最適化',
   optimizeQueryHint:
     'オンにすると、モデルがこの一文を検索クエリに書き換え、直近 2 ターンを添えて指示語を解決します。既定はオフ：指示語はたいてい直前の会話を指し、そのターンはすでに履歴に入っています。',
+  balanceTitle: '残高',
+  balanceHint: '残高の取得に使うプロバイダー。既定では現在の会話プロバイダーに従います。',
+  balanceProviderLabel: '残高プロバイダー',
+  balanceProviderHint:
+    '残高を取得するプロバイダー。既定は現在の会話プロバイダーに従い、その保存済みの鍵を使います。特定のものを選ぶと、そのプロバイダーに保存された鍵を使います。選択肢は登録済みのプロバイダーから作られ、サードパーティの残高プラグインを入れたときだけ増えます。',
+  balanceProviderFollow: '現在の会話プロバイダーに従う',
   speechProviderLabel: '音声認識',
   speechProviderHint:
     '録音をどの実装で文字起こしするか。対応する音声入力プラグインを入れたときだけ複数の選択肢が出ます。選んだ値は設定に保存され、見つからない場合は別の実装に切り替えずエラーになります。',
@@ -216,6 +225,9 @@ export const ja: Record<Key, string> = {
   environmentDetect: '検出',
   environmentDetected: '入力しました：{city}',
   environmentDetectFailed: '検出に失敗しました。都市名を手入力してください',
+  cardReset: '既定に戻す',
+  confirmReset:
+    '既定に戻しますか？このカードの項目は内蔵の既定値に戻り、すぐに保存されます。このカードでの変更は失われます。',
   physicsTitle: '物理（ドラッグ＆投げの感触）',
   physicsHint:
     'グローバルデフォルトで、すべてのペットに共通です（pet pack は自身の種類ファイルで個別に上書きできます）。「保存」時にユーザー設定へ書き込まれます（即時書き込みはしません）。ブラウザでは保存後すぐに反映され、デスクトップでは保存でペットウィンドウが再読み込みされてから反映されます。',
@@ -235,9 +247,15 @@ export const ja: Record<Key, string> = {
   physicsCeilingBounceHint: 'オフにすると、投げたペットが画面の上端を越えて飛び出せます（重力が引き戻します）',
   physicsPetCollision: 'ペット同士の衝突',
   physicsPetCollisionHint: '飛行中のペットが他のペットに当たると、運動量保存に従って弾き返されます（質量 ∝ サイズ²）',
+  physicsImpactAnim: '衝突アニメーション',
+  physicsImpactAnimHint:
+    '画面やウィンドウの端、または他のペットにぶつかったとき、animations.impacts からランダムに 1 つ再生します（再生中のアニメーションは中断されません）',
   physicsDragSpring: 'バネ追従',
   physicsDragSpringHint:
     'オン（既定）＝過減衰バネでポインタを追うため、少し遅れて柔らかく付いてきます。オフ＝剛体追従で、ペットがマウスに直接張り付きます。投げる強さには影響しません。',
+  physicsFlightTilt: '飛行中の傾き',
+  physicsFlightTiltHint:
+    'オン（既定）＝飛んでいる間は速度の向きに体が傾き、着地または停止すると起き直ります。オフ＝体は常に直立のままです。姿勢だけで、飛ぶ軌道は変わりません。',
   physicsHaptic: '衝突時の振動',
   physicsHapticHint:
     '壁・床・天井・ペット同士の衝突ごとに 1 回振動します。Chrome / Edge で動作。iOS と Via のような WebView ブラウザでは無効。サイレント/集中モードは振動を止めます。',
@@ -256,6 +274,12 @@ export const ja: Record<Key, string> = {
     '「キャンディフォント（内蔵）」はプラグインに同梱されています。それ以外はシステムフォントで、このマシンにインストールされていない場合はフォントスタックの次のものへ自動的にフォールバックします（空白になったりエラーになったりはしません）。',
   fontSizeLabel: '文字サイズ（px）',
   fontSizeHint: 'バブル本文の文字サイズ。ツールチップとバブル内の小さい文字は既存の比率で算出されます。範囲は 4～200。',
+  notePanelScaleLabel: 'ノートパネルの大きさ',
+  notePanelScaleHint:
+    'ノートパネルの大きさだけに効きます：コンパクト / 標準 / ゆったり はパネルの幅と高さを変えるだけで（一度に多くの行を読めます）、文字の大きさは上の文字サイズ設定に従います。吹き出しや ToDo パネルには影響しません。',
+  'notePanelScale.compact': 'コンパクト',
+  'notePanelScale.standard': '標準',
+  'notePanelScale.loose': 'ゆったり',
   fontFollowToggle: '文字サイズをペットの大きさに合わせて拡大縮小',
   fontFollowToggleHint:
     'オン（デフォルト）：ペットを大きくすると文字サイズも比例して大きくなり、幅 462 のときに上の設定値と一致します。オフ：文字サイズは一定で、ペットの大きさに左右されません。',
@@ -295,6 +319,7 @@ export const ja: Record<Key, string> = {
   chatImageLimitHint:
     'チャット時にモデルへ送るミーム画像一覧の最大枚数（「先頭 N 枚」= 設定の先頭に書いた N 件。優先して送りたい画像は順番を前にしてください）。一覧全体はメッセージごとに添付され、トークンは枚数に比例して増えるため、多いとそのままコストになります。先頭 N 枚に制限すると、モデルはその中からだけ選びます。0 = 制限なし（すべて送信）。内蔵デフォルトは 10。グローバルデフォルトで、すべてのペットに共通です（pet pack は自身の種類ファイルで上書きできます）。影響するのはチャットの画像選択だけです：ひとりごとは選んだ1枚だけを含めます。',
   invalidChatImageLimit: 'チャット画像の上限枚数を確認してください：0 以上の数値である必要があります（0 = 制限なし）。',
+  invalidNotePanelScale: 'ノートパネルの大きさは正の数にしてください（0.8〜1.5、範囲外は端に丸められます）。',
   notifyTest: 'テスト通知',
   notifyTestOk: 'テスト通知を送信しました。デスクトップの右下を確認してください。',
   notifyDenyUnsupported:

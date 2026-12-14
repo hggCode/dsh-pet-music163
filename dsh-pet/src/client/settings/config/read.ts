@@ -34,6 +34,8 @@ export interface MainConfigPatch {
   /** 对话动作联动开关；缺省表示这次响应里没有可信值。 */
   chatAnimationEnabled?: boolean;
   confineToScreen?: boolean;
+  /** 笔记面板的整体缩放倍率（1 = 标准）；缺省表示这次响应里没有可信值。 */
+  notePanelScale?: number;
   trayEnabled?: boolean;
   /** 手动播报开关：手动触发的碎碎念与对话回复；缺省表示这次响应里没有可信值。 */
   voiceEnabled?: boolean;
@@ -49,6 +51,8 @@ export interface MainConfigPatch {
   voiceNotifyEnabled?: boolean;
   /** 语音识别实现 id；缺省表示这次响应里没有可信值。 */
   speechProvider?: string;
+  /** 余额服务商 id；空串 = 跟随当前对话服务商，是有效值。缺省表示这次响应里没有可信值。 */
+  balanceProvider?: string;
   /** 长期记忆段（实现 id + PowerContext 参数）；缺省表示这次响应里没有可信值。 */
   memory?: MemoryConfig;
   /** 天气城市覆盖；空串 = 跟随 IP 自动定位（与缺省不同，空串是可信值）。 */
@@ -135,6 +139,7 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
   if (typeof main.voiceTodoEnabled === 'boolean') patch.voiceTodoEnabled = main.voiceTodoEnabled;
   if (typeof main.voiceNotifyEnabled === 'boolean') patch.voiceNotifyEnabled = main.voiceNotifyEnabled;
   if (typeof main.speechProvider === 'string') patch.speechProvider = main.speechProvider;
+  if (typeof main.balanceProvider === 'string') patch.balanceProvider = main.balanceProvider;
   const memory = readMemory(main.memory);
   if (memory) patch.memory = memory;
   if (typeof main.environmentCity === 'string') patch.environmentCity = main.environmentCity;
@@ -154,6 +159,9 @@ export function readMainConfig(merged: MergedConfig): MainConfigPatch | null {
   if (rounds !== undefined) patch.chatMemoryRounds = rounds;
   const limit = nonNegative(main.chatImageLimit);
   if (limit !== undefined) patch.chatImageLimit = limit;
+  // 0 不是合法倍率（会被消费者夹到下限），所以这里要求正数；异常值只影响显示，不阻断加载。
+  const scale = nonNegative(main.notePanelScale);
+  if (scale !== undefined && scale > 0) patch.notePanelScale = scale;
   // 上界在宿主侧已经把关，这里补一次跨进程读回的判定：脏值只影响显示，不让它流到播放端
   const volume = nonNegative(main.voiceVolume);
   if (volume !== undefined && volume <= 1) patch.voiceVolume = volume;

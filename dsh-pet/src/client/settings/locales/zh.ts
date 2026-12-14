@@ -39,6 +39,7 @@ export const zh = {
   shortcutRowCapture: '截图',
   shortcutRowPaste: '粘贴图片',
   shortcutRowTodo: '待办事项',
+  shortcutRowNote: '笔记',
   shortcutRowSleep: '睡觉 / 起来',
   shortcutRowDisplay: '显示位置',
   shortcutRowSidebar: '打开侧栏对话',
@@ -107,6 +108,7 @@ export const zh = {
   defaultConfig: '默认配置（只读，完整参考）',
   userConfig: '用户配置（自定义覆盖）',
   todosFile: '待办数据（清单正文、到期时间与完成状态；删掉等于清空待办）',
+  notesFile: '笔记数据（标题、正文、分类、置顶/归档与关联待办；删掉等于清空笔记）',
   animationDir: '动画素材目录（可自定义/扩充动画）',
   memesDir: '表情包目录（可自定义/扩充配图）',
   logFile: '日志文件（排障用，可清空）',
@@ -184,6 +186,12 @@ export const zh = {
   optimizeQuery: '查询优化',
   optimizeQueryHint:
     '开启后用模型把这句话改写成检索查询，并带上最近两轮还原指代。默认关闭：指代通常指向刚说过的话，那些轮次本来就在对话历史里，不必为此每轮多花一次模型调用。',
+  balanceTitle: '余额',
+  balanceHint: '查余额用哪个服务商；默认跟随当前对话服务商。',
+  balanceProviderLabel: '余额服务商',
+  balanceProviderHint:
+    '查余额用哪个服务商。默认「跟随当前对话服务商」，用的就是那一家已保存的密钥；指定某一家时改用那一家那一栏的密钥。选项来自已注册的服务商，装了第三方余额插件才会出现更多。',
+  balanceProviderFollow: '跟随当前对话服务商',
   speechProviderLabel: '语音识别',
   speechProviderHint:
     '按住录音后交给哪个实现转写。只有装了对应的语音输入插件才会出现多个选项；选中的值写进用户配置，识别不到就报错，不会自动换一个。',
@@ -207,6 +215,8 @@ export const zh = {
   environmentDetect: '检测',
   environmentDetected: '已填入：{city}',
   environmentDetectFailed: '检测失败，请手动填写城市名',
+  cardReset: '恢复默认',
+  confirmReset: '恢复默认？这张卡的字段会改回内置默认值并立即保存，你在这张卡上的改动会丢失。',
   physicsTitle: '物理（拖拽抛掷手感）',
   physicsHint:
     '全局默认，所有宠物共用（pet pack 可在自己种类文件里单独覆盖）；随「保存」写入用户配置（不做即时写入）。浏览器保存后即时生效，桌面端由保存重载宠物窗口后生效。',
@@ -225,9 +235,15 @@ export const zh = {
   physicsCeilingBounceHint: '关掉后抛掷可飞出屏幕顶部（重力仍会把它拉回来）',
   physicsPetCollision: '宠物互撞',
   physicsPetCollisionHint: '飞行中的宠物撞到别的宠物按动量守恒弹开（质量 ∝ 尺寸²）',
+  physicsImpactAnim: '撞击动画',
+  physicsImpactAnimHint:
+    '拖拽甩出撞到屏幕 / 窗口边界、或撞到别的宠物时，随机播一段 animations.impacts 里的动画；低于内置速度门槛的轻碰不播，上一段没播完也不会重播，睡着时不播',
   physicsDragSpring: '弹簧跟手',
   physicsDragSpringHint:
     '开（默认）= 拖拽时用过阻尼弹簧追指针，会有一点跟手延迟、手感柔和；关 = 刚性实时跟随，宠物直接贴住鼠标。不影响甩出力度。',
+  physicsFlightTilt: '飞行倾斜',
+  physicsFlightTiltHint:
+    '开（默认）= 甩出去后身体随速度方向倾斜，落地或静止后回正；关 = 身体始终直立。只改姿态，不改飞行轨迹。',
   physicsHaptic: '碰撞震动',
   physicsHapticHint:
     '撞墙、落地、撞顶、互撞各震一下。Chrome / Edge 可用；iOS 与 Via 等 WebView 壳不生效；勿扰模式会挡住振动。',
@@ -245,6 +261,12 @@ export const zh = {
     '「软糖体（内置）」随插件提供；其余为系统字体，机器上没装时自动回退到字体栈里的下一个（不会空白或报错）。',
   fontSizeLabel: '字号（px）',
   fontSizeHint: '气泡正文字号；悬浮提示与气泡内的小字按既有比例派生。范围 4~200。',
+  notePanelScaleLabel: '笔记面板大小',
+  notePanelScaleHint:
+    '只影响笔记面板的宽高：紧凑 / 标准 / 宽松只改面板大小（一屏多读几行），文字大小仍由上面的字号决定，不影响气泡与待办面板。',
+  'notePanelScale.compact': '紧凑',
+  'notePanelScale.standard': '标准',
+  'notePanelScale.loose': '宽松',
   fontFollowToggle: '字号随宠物大小缩放',
   fontFollowToggleHint:
     '开启（默认）：宠物调大时字号等比放大，462 宽时正好是上面设定的字号；关闭：字号恒定，不随宠物大小变化。',
@@ -280,6 +302,7 @@ export const zh = {
   chatImageLimitHint:
     '对话时发给模型的表情包清单最多几张（「前 N 张」= 配置里写在前面的那 N 条，想让哪几张优先被发出去就把顺序往前挪）。整张清单是每条消息都要附的，token 随张数线性增长——张数一多就是纯烧钱，限制成前 N 张，模型只从这几张里挑。0 = 不限制（全部发）。内置默认 10。全局默认，所有宠物共用（pet pack 可在自己种类文件里覆盖）。只影响对话选图：碎碎念只带抽中的那一张。',
   invalidChatImageLimit: '请检查对话配图张数上限：需为 ≥ 0 的数字（0 = 不限制）。',
+  invalidNotePanelScale: '笔记面板大小需要是正数（0.8 ~ 1.5 之间，越界会按边界处理）。',
   notifyTest: '测试弹窗',
   notifyTestOk: '测试通知已发送，请查看桌面右下角。',
   notifyDenyUnsupported: '当前环境不支持系统通知（浏览器无 Notification API）。',

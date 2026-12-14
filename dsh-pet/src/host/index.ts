@@ -23,7 +23,14 @@ import { createPetLookup } from './plugin/pet-lookup.ts';
 import { createDownloadReport } from './plugin/download-report.ts';
 import { createWorkStatusBridge } from './plugin/work-status-bridge.ts';
 import { registerTodoReminders } from './plugin/todo-reminders.ts';
-import { DEEPSEEK_OFFICIAL_PROVIDER_ID } from './balance/providers/deepseek-official.ts';
+import {
+  DEEPSEEK_OFFICIAL_PROVIDER_ID,
+  ensureDeepseekOfficialProvider,
+} from './balance/providers/deepseek-official.ts';
+import { ensureDeepseekAccountProvider } from './balance/providers/deepseek-account.ts';
+import { ensureCommandCodeProvider } from './balance/providers/commandcode.ts';
+import { ensureOpencodeGoProvider } from './balance/providers/opencode-go.ts';
+import { listBalanceProviders } from './balance/index.ts';
 import { ensureDeepseekAsrProvider } from './voice/builtin-deepseek-asr.ts';
 import { ensureDeepseekTtsProvider } from './voice/builtin-deepseek-tts.ts';
 import { ensureDshSpeechProvider } from './voice/builtin-dsh.ts';
@@ -34,6 +41,7 @@ import { createHearService } from './voice/hear.ts';
 import { listChatMemoryProviders } from './chat-memory-provider.ts';
 import { TODO_FILE_NAME, TodoStore } from './todo/store.ts';
 import { MusicService } from './music/service.ts';
+import { NOTE_FILE_NAME, NoteStore } from './note/store.ts';
 import { join } from 'node:path';
 import type { PetRouteDeps } from './routes/types.ts';
 
@@ -114,6 +122,10 @@ export function apply(ctx: any): void {
   music.start();
   ctx.effect(() => () => music.stop(), 'dsh-pet: music service');
 
+  // 笔记清单：同样是一份用户级数据（不分宠物）。与待办各占一个文件、各有一条串行队列，
+  // 互不阻塞——笔记保存要重写整个文件，不该排在待办提醒后面。
+  const notes = new NoteStore({ file: join(userRoot, NOTE_FILE_NAME), log });
+
   const desktopHelper = createDesktopHelper({
     ctx,
     configPaths,
@@ -124,7 +136,14 @@ export function apply(ctx: any): void {
     // 惰性取用：handlePetRoute 在下方装配，Helper 只在启动/收请求时才真正调用它
     getHandlePetRoute: () => httpRoute.handlePetRoute,
   });
-  const { startHelper, stopHelper, markDisposed } = desktopHelper;
+  const { startHelper, stopHelperAndWait, markDisposed } = desktopHelper;
+
+  // 内置余额服务商与第三方走同一条注册路径：先登记，查询与目录才解析得到。
+  // 登记顺序即 `GET /balance/providers` 的展示顺序，内置因此排在第三方前面。
+  ensureOpencodeGoProvider();
+  ensureCommandCodeProvider();
+  ensureDeepseekOfficialProvider();
+  ensureDeepseekAccountProvider();
 
   // 内置语音实现与第三方走同一条注册路径：先登记，两个服务才解析得到各自的实现。
   // 识别那侧惰性依赖宿主服务，没装语音输入插件也能登记——调用时才回 unsupported。
@@ -189,6 +208,7 @@ export function apply(ctx: any): void {
     todos,
     // 网易云音乐控制：SMTC 采样 + 开放平台 API（fork 新增）
     music,
+    notes,
     // 环境查询：/environment 与 system 时间行共用同一个取数口。
     // 传了 city 就照传（空串 = 忽略配置、按 IP 定位，设置页「检测」走这条）；
     // 没传则交回 currentEnvironment 里注入的读取口。
@@ -214,6 +234,8 @@ export function apply(ctx: any): void {
         return typeof provider === 'string' && provider ? provider : undefined;
       },
     }),
+    // 余额服务商目录：设置页据此渲染下拉，配置项 balanceProvider 的取值就来自它
+    balance: { list: listBalanceProviders },
     // 长期记忆实现目录：设置页据此渲染下拉，配置项 memoryProvider 的取值就来自它
     memory: { list: listChatMemoryProviders },
   };
@@ -246,6 +268,7 @@ export function apply(ctx: any): void {
     lastWhisperAt,
     lock,
     log,
+    pageVisibility: setup.pageVisibility,
     publishWhisper,
     publishSleepTalk,
     refreshBalance,
@@ -279,7 +302,7 @@ export function apply(ctx: any): void {
     playback,
     state,
     stopDownloadSlotTimer,
-    stopHelper,
+    stopHelperAndWait,
     stopWorkStatusFlush,
   });
 

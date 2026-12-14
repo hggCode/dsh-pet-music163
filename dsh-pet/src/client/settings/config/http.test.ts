@@ -241,6 +241,7 @@ describe('buildSaveBody —— 请求体字段', () => {
       chatModel: { provider: '', model: '' },
       chatMemoryRounds: 5,
       chatImageLimit: 10,
+      notePanelScale: 1,
       font: {},
       musicEnabled: false,
       musicAppId: '',
@@ -251,6 +252,7 @@ describe('buildSaveBody —— 请求体字段', () => {
     assert.deepEqual(Object.keys(buildSaveBody(fields)).sort(), [
       'animationWeights',
       'automationSilent',
+      'balanceProvider',
       'chatAnimationEnabled',
       'chatImageEnabled',
       'chatImageLimit',
@@ -267,6 +269,7 @@ describe('buildSaveBody —— 请求体字段', () => {
       'musicEnabled',
       'musicPrivateKey',
       'nameTooltipEnabled',
+      'notePanelScale',
       'notificationsEnabled',
       'notifyWhenFocused',
       'pets',

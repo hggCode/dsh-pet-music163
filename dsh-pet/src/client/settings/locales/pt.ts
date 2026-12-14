@@ -39,6 +39,7 @@ export const pt: Record<Key, string> = {
   shortcutRowCapture: 'Captura de tela',
   shortcutRowPaste: 'Colar imagem',
   shortcutRowTodo: 'Tarefas',
+  shortcutRowNote: 'Notas',
   shortcutRowSleep: 'Dormir / acordar',
   shortcutRowDisplay: 'Posição de exibição',
   shortcutRowSidebar: 'Abrir chat lateral',
@@ -111,6 +112,8 @@ export const pt: Record<Key, string> = {
   defaultConfig: 'Configuração padrão (somente leitura, referência completa)',
   userConfig: 'Configuração do usuário (sobrescritas personalizadas)',
   todosFile: 'Dados de tarefas (texto, prazo e estado de conclusão; apagar equivale a limpar tudo)',
+  notesFile:
+    'Dados de notas (título, texto, categoria, estado de fixado/arquivado e tarefa vinculada; apagar equivale a limpar tudo)',
   animationDir: 'Pasta de animações (adicione ou personalize animações aqui)',
   memesDir: 'Pasta de memes (adicione ou personalize imagens aqui)',
   logFile: 'Arquivo de log (para diagnóstico; pode ser limpo)',
@@ -196,6 +199,12 @@ export const pt: Record<Key, string> = {
   optimizeQuery: 'Otimização de consulta',
   optimizeQueryHint:
     'Ativado, um modelo reescreve sua frase como consulta de busca e anexa os dois últimos turnos para resolver referências. Desativado por padrão: referências costumam apontar para o que acabou de ser dito, e esses turnos já estão no histórico.',
+  balanceTitle: 'Saldo',
+  balanceHint: 'Qual provedor consulta o saldo; por padrão segue o provedor de conversa atual.',
+  balanceProviderLabel: 'Provedor do saldo',
+  balanceProviderHint:
+    'Qual provedor consulta o saldo. Por padrão segue o provedor de conversa e reutiliza a chave salva dele; ao escolher um específico, usa a chave salva desse provedor. As opções vêm dos provedores registrados, então só aparecem mais com plugins de saldo de terceiros.',
+  balanceProviderFollow: 'Seguir o provedor de conversa',
   speechProviderLabel: 'Reconhecimento de voz',
   speechProviderHint:
     'Qual implementação transcreve a gravação. Mais de uma opção aparece apenas com o plugin de entrada de voz instalado; a escolha é salva e um provedor ausente falha em vez de trocar sozinho.',
@@ -219,6 +228,9 @@ export const pt: Record<Key, string> = {
   environmentDetect: 'Detectar',
   environmentDetected: 'Preenchido: {city}',
   environmentDetectFailed: 'Falha na detecção — informe a cidade manualmente',
+  cardReset: 'Restaurar padrões',
+  confirmReset:
+    'Restaurar padrões? Os campos deste cartão voltarão aos padrões incluídos e serão salvos imediatamente; suas alterações neste cartão serão perdidas.',
   physicsTitle: 'Física (sensação de arrastar e arremessar)',
   physicsHint:
     'Padrão global, compartilhado por todos os pets (um pet pack pode sobrescrever no arquivo do próprio tipo); gravado na configuração do usuário ao "Salvar" (nunca na hora). No navegador vale na hora; no desktop vale quando o "Salvar" recarrega as janelas do pet.',
@@ -241,9 +253,15 @@ export const pt: Record<Key, string> = {
     'Desligado, o arremesso pode sair pelo topo da tela (a gravidade ainda traz o pet de volta)',
   physicsPetCollision: 'Colisão entre pets',
   physicsPetCollisionHint: 'Um pet em voo quica nos outros com conservação de momento (massa ∝ tamanho²)',
+  physicsImpactAnim: 'Animação de impacto',
+  physicsImpactAnimHint:
+    'Ao bater na borda da tela ou da janela, ou em outro pet, reproduz uma animação aleatória de animations.impacts (a que está a tocar não é interrompida)',
   physicsDragSpring: 'Seguir com mola',
   physicsDragSpringHint:
     'Ligado (padrão): uma mola sobreamortecida segue o ponteiro, o pet fica um pouco atrás e o toque é suave. Desligado: seguir rígido em tempo real, o pet gruda no cursor. A força de arremesso não muda.',
+  physicsFlightTilt: 'Inclinação no voo',
+  physicsFlightTiltHint:
+    'Ligado (padrão): o corpo inclina na direção da velocidade e volta a ficar ereto ao pousar ou parar. Desligado: o corpo fica sempre ereto. Só a postura muda, não a trajetória.',
   physicsHaptic: 'Vibração ao colidir',
   physicsHapticHint:
     'Uma vibração por impacto (paredes, chão, teto, outros pets). Funciona no Chrome/Edge; não no iOS nem em navegadores WebView como o Via. O modo Não perturbe bloqueia o vibrador.',
@@ -264,6 +282,12 @@ export const pt: Record<Key, string> = {
   fontSizeLabel: 'Tamanho da fonte (px)',
   fontSizeHint:
     'Tamanho do texto do balão; a dica e as linhas menores dentro do balão escalam na proporção. Faixa 4–200.',
+  notePanelScaleLabel: 'Tamanho do painel de notas',
+  notePanelScaleHint:
+    'Afeta apenas o tamanho do painel de notas: compacto / padrão / amplo mudam o tamanho do painel (mais linhas visíveis); o tamanho do texto continua seguindo a fonte acima. Balões e a lista de tarefas não mudam.',
+  'notePanelScale.compact': 'Compacto',
+  'notePanelScale.standard': 'Padrão',
+  'notePanelScale.loose': 'Amplo',
   fontFollowToggle: 'Escalar a fonte com o tamanho do pet',
   fontFollowToggleHint:
     'Ligado (padrão): a fonte cresce com o pet — com 462 px de largura fica exatamente no tamanho definido acima. Desligado: o tamanho fica fixo, independente do pet.',
@@ -303,6 +327,8 @@ export const pt: Record<Key, string> = {
   chatImageLimitHint:
     'Quantos memes no máximo são listados ao modelo na conversa ("primeiros N" = os N primeiros da configuração, então mova para o começo os que quer enviar). A lista inteira vai em cada mensagem e os tokens crescem linearmente com a quantidade, então lista longa é gasto puro; limitar aos N primeiros faz o modelo escolher só entre eles. 0 = sem limite (envia tudo). Padrão embutido 10. Padrão global, compartilhado por todos os pets (um pet pack pode sobrescrever no arquivo do próprio tipo). Só afeta a conversa — o sussurro leva só o meme sorteado.',
   invalidChatImageLimit: 'Revise o limite de imagens na conversa: precisa ser um número ≥ 0 (0 = sem limite).',
+  invalidNotePanelScale:
+    'O tamanho do painel de notas precisa ser um número positivo (0,8–1,5; valores fora do intervalo são limitados).',
   notifyTest: 'Testar notificação',
   notifyTestOk: 'Notificação de teste enviada — veja o canto inferior direito do desktop.',
   notifyDenyUnsupported: 'Este ambiente não suporta notificações do sistema (sem API Notification no navegador).',

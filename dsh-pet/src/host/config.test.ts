@@ -546,6 +546,32 @@ describe('readAllConfig —— 天气城市覆盖（只读 main）', () => {
   });
 });
 
+describe('readAllConfig —— 唤起协议名（只读 main）', () => {
+  test('用户层写了协议名 → 取用户层的值', () => {
+    const merged = readAllConfig(withBase({ revealScheme: 'dsh' }, { revealScheme: 'lobsterai' }));
+    assert.equal(merged.main.revealScheme, 'lobsterai');
+  });
+
+  test('用户层没写 → 取内置默认 dsh', () => {
+    const merged = readAllConfig(withBase({ revealScheme: 'dsh' }));
+    assert.equal(merged.main.revealScheme, 'dsh');
+  });
+
+  test('整条 URL / 大写 / 空串 / 非字符串 → 告警并回退默认', () => {
+    for (const bad of ['dsh://open', 'Dsh', 'dsh open', '', 42]) {
+      const merged = readAllConfig(withBase({ revealScheme: 'dsh' }, { revealScheme: bad }));
+      assert.equal(merged.main.revealScheme, 'dsh', `非法值 ${JSON.stringify(bad)} 应回退默认`);
+    }
+  });
+});
+
+describe('saveUserConfig —— 唤起协议名不是白名单字段', () => {
+  test('请求体没带 → 从磁盘原样透传（设置页保存不得抹掉手改的键）', () => {
+    const out = saveUserConfig({ pets: PETS }, { revealScheme: 'lobsterai' }) as Record<string, unknown>;
+    assert.equal(out.revealScheme, 'lobsterai');
+  });
+});
+
 describe('saveUserConfig —— 长期记忆（memory 整段）', () => {
   const MEMORY = {
     provider: 'powercontext',
@@ -1073,6 +1099,16 @@ describe('saveUserConfig —— 物理参数 physics（白名单 + 透传保留�
     assert.equal(saveOnce({ pets: PETS, physics: { ...PHYS, shakeThrow: 1 } }), null);
   });
 
+  test('flightTilt：缺键合法（旧配置按默认开），非布尔整段拒绝', () => {
+    const missing: Record<string, unknown> = { ...PHYS };
+    delete missing.flightTilt;
+    const kept = saveOnce({ pets: PETS, physics: missing });
+    assert.ok(kept, '缺键不该被整段拒绝');
+    assert.equal('flightTilt' in (kept?.physics as Record<string, unknown>), false, '没写就不凭空补键');
+    assert.ok(saveOnce({ pets: PETS, physics: { ...PHYS, flightTilt: false } }), '显式关了要能落盘');
+    assert.equal(saveOnce({ pets: PETS, physics: { ...PHYS, flightTilt: 'off' } }), null);
+  });
+
   test('非法值 → 整体拒绝（宿主回 400；与读取侧 physicsValid 同一套规则）', () => {
     const bad: Array<[string, unknown]> = [
       ['restitution > 1', { ...PHYS, restitution: 1.5 }],
@@ -1279,6 +1315,41 @@ describe('saveUserConfig —— 对话历史条数 chatMemoryRounds（白名单 
     for (const [name, value] of bad) {
       assert.equal(saveOnce({ pets: PETS, chatMemoryRounds: value }), null, `${name} 必须被拒绝`);
     }
+  });
+});
+
+describe('saveUserConfig —— 笔记面板缩放 notePanelScale（白名单 + 透传保留）', () => {
+  test('随请求体写入（设置页「外观与字体」的三档选择）', () => {
+    const out = saveOnce({ pets: PETS, notePanelScale: 1.25 });
+    assert.equal(out?.notePanelScale, 1.25, 'notePanelScale 必须在 saveUserConfig 的白名单里');
+  });
+
+  test('落盘时归一化成数字（"1.25" → 1.25）', () => {
+    assert.equal(saveOnce({ pets: PETS, notePanelScale: '1.25' })?.notePanelScale, 1.25);
+  });
+
+  test('越界但为正的值照常写入：夹取是消费者的事，保存时拒收反而更难用', () => {
+    assert.equal(saveOnce({ pets: PETS, notePanelScale: 2 })?.notePanelScale, 2);
+  });
+
+  test('0 与负数非法，整包保存被拒（返回 null）', () => {
+    assert.equal(saveOnce({ pets: PETS, notePanelScale: 0 }), null);
+    assert.equal(saveOnce({ pets: PETS, notePanelScale: -1 }), null);
+  });
+
+  test('未传时透传磁盘旧值', () => {
+    const kept = saveOnce({ pets: PETS }, { pets: PETS, notePanelScale: 0.85 });
+    assert.equal(kept?.notePanelScale, 0.85, '请求体没带时要保留磁盘上的值');
+  });
+
+  test('请求体优先，不被 existing 反向覆盖（曾经的真实 bug：档位改不动）', () => {
+    // 回归：outConfig 里写过 notePanelScale，却忘了登记进 bodyOwned，透传循环于是用磁盘旧值把它盖回去。
+    // 症状是设置页保存后档位又弹回原来的值，而且再也改不动。
+    // 注意必须带 existing —— 不带时那个循环根本不跑，正是这条盲区让 bug 溜过了门禁。
+    const out = saveOnce({ pets: PETS, notePanelScale: 1 }, { pets: PETS, notePanelScale: 1.25 });
+    assert.equal(out?.notePanelScale, 1, '提交 1 就必须存成 1，不能被磁盘上的 1.25 覆盖');
+    const back = saveOnce({ pets: PETS, notePanelScale: 1.25 }, { pets: PETS, notePanelScale: 1 });
+    assert.equal(back?.notePanelScale, 1.25, '反方向同样成立');
   });
 });
 
@@ -1738,5 +1809,33 @@ describe('removeRoundsByTs —— 按轮删除（一轮两条共享 ts，成对�
     const r = removeRoundsByTs(msgs, [1000, 2000]);
     assert.deepEqual(r.messages, []);
     assert.equal(r.removed, 4);
+  });
+});
+
+describe('readAllConfig —— 撞击动画（animations.impacts / physics.impactAnimEnabled）', () => {
+  /** 取 main 条目的成品配置 */
+  const mainOf = (paths: ConfigPaths): Record<string, unknown> => readAllConfig(paths).main;
+
+  test('合法的 impacts 与 impactAnimEnabled 原样进成品', () => {
+    const paths = withBase(
+      {},
+      {
+        animations: { ...BASE.animations, impacts: ['撞击A', '撞击B'] },
+        physics: { ...BASE.physics, impactAnimEnabled: false },
+      },
+    );
+    const main = mainOf(paths);
+    assert.deepEqual((main.animations as Record<string, unknown>).impacts, ['撞击A', '撞击B']);
+    assert.equal((main.physics as Record<string, unknown>).impactAnimEnabled, false);
+  });
+
+  test('impacts 含空串 → 整段 animations 非法，回落内置默认', () => {
+    const paths = withBase({}, { animations: { ...BASE.animations, impacts: ['撞击A', ''] } });
+    assert.equal((mainOf(paths).animations as Record<string, unknown>).impacts, undefined);
+  });
+
+  test('impactAnimEnabled 不是布尔 → 整段 physics 非法，回落内置默认', () => {
+    const paths = withBase({}, { physics: { ...BASE.physics, impactAnimEnabled: 'yes' } });
+    assert.equal((mainOf(paths).physics as Record<string, unknown>).impactAnimEnabled, undefined);
   });
 });
