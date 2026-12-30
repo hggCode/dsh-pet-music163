@@ -1,6 +1,6 @@
-/** 设置页「右键菜单」卡的菜单项目录：id、文案与是否仅桌面端有。 */
+/** 设置页「右键菜单」卡的菜单项目录：id、文案与仅桌面端标记。 */
 
-/** 设置页的固定项顺序（按桌面端排法；网页端会忽略 open-site / reload 两项）。 */
+/** 设置页的固定项顺序（两端共用；各端忽略自己未提供的项）。 */
 export const MENU_ORDER = [
   'open-site',
   'show-balance',
@@ -16,6 +16,7 @@ export const MENU_ORDER = [
   'anim',
   'display',
   'reload',
+  'pick-position',
   'home',
   'more',
 ] as const;
@@ -38,6 +39,7 @@ export const MENU_LABELS: Readonly<Record<MenuItemId, string>> = {
   sleep: '睡觉 / 起来',
   anim: '动作',
   display: '显示位置',
+  'pick-position': '指定位置',
   reload: '重载配置',
   home: '回到初始位置',
   more: '更多',

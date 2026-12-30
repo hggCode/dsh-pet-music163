@@ -444,6 +444,43 @@ describe('saveUserConfig —— 系统托盘开关（trayEnabled）', () => {
   });
 });
 
+describe('saveUserConfig —— 桌面窗口置顶开关（alwaysOnTop）', () => {
+  test('非法值整包拒绝（与其它全局布尔同口径）', () => {
+    assert.equal(saveUserConfig({ pets: PETS, alwaysOnTop: 'false' }, undefined), null);
+    assert.equal(saveUserConfig({ pets: PETS, alwaysOnTop: 0 }, undefined), null);
+  });
+
+  test('请求体没带 → 透传磁盘旧值（不得把用户关闭的置顶重新打开）', () => {
+    const out = saveUserConfig({ pets: PETS }, { alwaysOnTop: false }) as Record<string, unknown>;
+    assert.equal(out.alwaysOnTop, false);
+  });
+
+  test('请求体带了 → 以请求体为准', () => {
+    const out = saveUserConfig({ pets: PETS, alwaysOnTop: false }, { alwaysOnTop: true }) as Record<string, unknown>;
+    assert.equal(out.alwaysOnTop, false);
+  });
+});
+
+describe('saveUserConfig —— 显示任务栏开关（showInTaskbar）', () => {
+  test('非法值整包拒绝（与其它全局布尔同口径）', () => {
+    assert.equal(saveUserConfig({ pets: PETS, showInTaskbar: 'true' }, undefined), null);
+    assert.equal(saveUserConfig({ pets: PETS, showInTaskbar: 1 }, undefined), null);
+  });
+
+  test('请求体没带 → 透传磁盘旧值（不得把用户开启的显示任务栏又关闭）', () => {
+    const out = saveUserConfig({ pets: PETS }, { showInTaskbar: true }) as Record<string, unknown>;
+    assert.equal(out.showInTaskbar, true);
+  });
+
+  test('请求体带了 → 以请求体为准', () => {
+    const out = saveUserConfig({ pets: PETS, showInTaskbar: true }, { showInTaskbar: false }) as Record<
+      string,
+      unknown
+    >;
+    assert.equal(out.showInTaskbar, true);
+  });
+});
+
 describe('saveUserConfig —— 悬浮显示名字开关（nameTooltipEnabled）', () => {
   test('非法值整包拒绝（与其它全局布尔同口径）', () => {
     assert.equal(saveUserConfig({ pets: PETS, nameTooltipEnabled: 'false' }, undefined), null);
@@ -1437,6 +1474,40 @@ describe('readAllConfig —— 抛掷锁定合并（缺失取默认 / 非法回�
   test('用户层写了非法值 → 回退内置默认', () => {
     const merged = readAllConfig(withBase({ confineToScreen: true }, { confineToScreen: 'yes' }));
     assert.equal(merged.main.confineToScreen, true); // 回退默认 true
+  });
+});
+
+describe('readAllConfig —— 桌面窗口置顶合并（缺失取默认 / 非法回退默认）', () => {
+  test('内置默认有值 → 用户层没写时读得到', () => {
+    const merged = readAllConfig(withBase({ alwaysOnTop: true }));
+    assert.equal(merged.main.alwaysOnTop, true);
+  });
+
+  test('用户层写了 false → 覆盖内置默认', () => {
+    const merged = readAllConfig(withBase({ alwaysOnTop: true }, { alwaysOnTop: false }));
+    assert.equal(merged.main.alwaysOnTop, false);
+  });
+
+  test('用户层写了非法值 → 回退内置默认', () => {
+    const merged = readAllConfig(withBase({ alwaysOnTop: false }, { alwaysOnTop: 'yes' }));
+    assert.equal(merged.main.alwaysOnTop, false);
+  });
+});
+
+describe('readAllConfig —— 显示任务栏合并（缺失取默认 / 非法回退默认）', () => {
+  test('内置默认关闭 → 用户层没写时读得到 false', () => {
+    const merged = readAllConfig(withBase({ showInTaskbar: false }));
+    assert.equal(merged.main.showInTaskbar, false);
+  });
+
+  test('用户层写了 true → 覆盖内置默认', () => {
+    const merged = readAllConfig(withBase({ showInTaskbar: false }, { showInTaskbar: true }));
+    assert.equal(merged.main.showInTaskbar, true);
+  });
+
+  test('用户层写了非法值 → 回退内置默认', () => {
+    const merged = readAllConfig(withBase({ showInTaskbar: true }, { showInTaskbar: 'yes' }));
+    assert.equal(merged.main.showInTaskbar, true);
   });
 });
 

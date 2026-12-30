@@ -47,6 +47,10 @@ export interface SaveFields {
   /** 对话动作联动开关。 */
   chatAnimationEnabled: boolean;
   confineToScreen: boolean;
+  /** 桌面宠物窗口置顶开关：false = 允许其他窗口遮挡。 */
+  alwaysOnTop: boolean;
+  /** 在任务栏显示桌宠窗口：false（默认）= 隐藏任务栏按钮，true = 保留（Windows 10 直播/录屏捕获需要）。 */
+  showInTaskbar: boolean;
   trayEnabled: boolean;
   /** 手动播报开关：手动触发的碎碎念与对话回复。 */
   voiceEnabled: boolean;
@@ -110,6 +114,8 @@ export function buildSaveBody(fields: SaveFields): Record<string, unknown> {
     chatImageEnabled: fields.chatImageEnabled,
     chatAnimationEnabled: fields.chatAnimationEnabled,
     confineToScreen: fields.confineToScreen,
+    alwaysOnTop: fields.alwaysOnTop,
+    showInTaskbar: fields.showInTaskbar,
     trayEnabled: fields.trayEnabled,
     voiceEnabled: fields.voiceEnabled,
     voiceName: fields.voiceName,

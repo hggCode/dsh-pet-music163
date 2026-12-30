@@ -150,6 +150,12 @@ export function saveUserConfig(
   // 系统托盘开关（全局，仅桌面模式）：与上面几个全局布尔同语义——传了必须是布尔，没传走透传保留。
   const te = o.trayEnabled;
   if (te !== undefined && typeof te !== 'boolean') return null;
+  // 桌面宠物窗口置顶（全局，仅桌面模式，只读 main）：与托盘开关同语义。
+  const aot = o.alwaysOnTop;
+  if (aot !== undefined && typeof aot !== 'boolean') return null;
+  // 在任务栏显示桌宠窗口（全局，仅桌面模式，只读 main）：与托盘开关同语义。
+  const sit = o.showInTaskbar;
+  if (sit !== undefined && typeof sit !== 'boolean') return null;
   // physics（拖拽抛掷手感，设置页「物理」区可图形化编辑）：整段校验——physicsValid 与读取侧
   // 是同一份规则（gravity/groundFriction ≥ 0、restitution ∈ [0,1]、throwPower > 0、两个布尔）。
   // 传了就按白名单写入；没传则走下面的透传保留（用户手改的值原样不动）。
@@ -240,6 +246,8 @@ export function saveUserConfig(
   if (mem !== undefined) outConfig.memory = cleanMemory(mem as Record<string, unknown>);
   if (ec !== undefined) outConfig.environmentCity = String(ec).trim();
   if (te !== undefined) outConfig.trayEnabled = te;
+  if (aot !== undefined) outConfig.alwaysOnTop = aot;
+  if (sit !== undefined) outConfig.showInTaskbar = sit;
   if (ph !== undefined) outConfig.physics = ph;
   if (aw !== undefined) outConfig.animationWeights = cleanWeights(aw as Record<string, unknown>);
   if (fo !== undefined) outConfig.font = fo;
@@ -279,6 +287,8 @@ export function saveUserConfig(
   if (mem !== undefined) bodyOwned.add('memory');
   if (ec !== undefined) bodyOwned.add('environmentCity');
   if (te !== undefined) bodyOwned.add('trayEnabled');
+  if (aot !== undefined) bodyOwned.add('alwaysOnTop');
+  if (sit !== undefined) bodyOwned.add('showInTaskbar');
   if (ph !== undefined) bodyOwned.add('physics');
   if (aw !== undefined) bodyOwned.add('animationWeights');
   if (fo !== undefined) bodyOwned.add('font');

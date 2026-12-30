@@ -12,17 +12,20 @@
 
 import { BlockAssembler, createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import { PET_CALL_IDENTITY, PET_WHISPER_PURPOSE, noTextReason } from './llm-call.ts';
-import { supportsReasoningOff } from './llm-reasoning.ts';
+import { selectReasoningEffort } from './llm-reasoning.ts';
 import { defaultLog } from './log-file.ts';
 import { modelCandidates, modelLabel, type ModelRef } from './model-selection.ts';
+
+/** 碎碎念触发来源：manual = 右键 / 命令 / HTTP，whisper = 自动周期。 */
+export type WhisperTrigger = 'manual' | 'whisper';
 
 /** 生成失败原因（与 shared/whisper.ts 的 WhisperState 失败分支同构）。 */
 export type WhisperGenerateResult =
   | { ok: true; text: string; image?: string }
   | { ok: false; reason: 'provider-missing' | 'generate-error'; message?: string };
 
-/** 单次生成超时（ms）：碎碎念不需要长输出，30s 足够。 */
-const TIMEOUT_MS = 30_000;
+/** 单次生成超时（ms）：碎碎念与第三方碎碎念实现共用这个上限。 */
+export const WHISPER_TIMEOUT_MS = 30_000;
 
 /** 碎碎念指令：纯文本（没有配图时的原样请求）。 */
 const USER_TEXT = '随便说一句日常碎碎念，一句就好，20 字以内。';
@@ -62,6 +65,15 @@ export interface WhisperRequest {
   preferred?: ModelRef;
   /** 功能指令（梦话传 SLEEP_TALK_INSTRUCTION）；缺省 = 碎碎念指令。 */
   instruction?: string;
+}
+
+/**
+ * 取本次请求最终要用的生成指令：调用方显式给了就用它（例如梦话），否则按是否配图取内置指令。
+ * @param request - 已解析的生成请求。
+ * @returns 生成时实际使用的指令文本。
+ */
+export function whisperInstructionOf(request: Pick<WhisperRequest, 'instruction' | 'meme'>): string {
+  return request.instruction ?? (request.meme ? userTextWithMeme(request.meme) : USER_TEXT);
 }
 
 /**
@@ -110,11 +122,9 @@ async function generateWith(
   sel: ModelRef,
   request: WhisperRequest,
 ): Promise<WhisperGenerateResult> {
-  const deadline = AbortSignal.timeout(TIMEOUT_MS);
-  // 仅当模型声明支持 reasoning effort（含 "off"）时才传，否则省略：
-  // 无 reasoning 元数据的模型显式传 off 会被 dsh-llm 判为 UNSUPPORTED_REASONING_EFFORT，
-  // 折叠成空流（表现为「模型未返回文本」）。
-  const supportsOff = await supportsReasoningOff(ctx, sel.provider, sel.model);
+  const deadline = AbortSignal.timeout(WHISPER_TIMEOUT_MS);
+  // 按当前模型声明选档：能关闭就关闭，否则取最低可用档；查询不到则不传。
+  const reasoningEffort = await selectReasoningEffort(ctx, sel.provider, sel.model);
   const options = {
     provider: sel.provider,
     model: sel.model,
@@ -124,9 +134,7 @@ async function generateWith(
     purpose: PET_WHISPER_PURPOSE,
     messages: [
       createUserMessage({
-        content: [
-          { type: 'text', text: request.instruction ?? (request.meme ? userTextWithMeme(request.meme) : USER_TEXT) },
-        ],
+        content: [{ type: 'text', text: whisperInstructionOf(request) }],
         source: { kind: 'user' },
       }),
     ],
@@ -134,8 +142,8 @@ async function generateWith(
     // 不显式限 maxTokens：推理模型会把思考计入预算，显式小上限只会截断正文报「模型未返回文本」；
     // 不传由 dsh-llm 按适配器 defaultMaxTokens（默认 32768）兜底，碎碎念短指令输出仍短。
     temperature: 1,
-    // 统一关闭深度思考：碎碎念不需要推理，只求随口一句（仅模型声明支持时传）
-    ...(supportsOff ? { reasoningEffort: ReasoningEffortId('off') } : {}),
+    // 碎碎念不需要深度推理：能关闭就关闭，否则使用模型声明的最低档。
+    ...(reasoningEffort === undefined ? {} : { reasoningEffort: ReasoningEffortId(reasoningEffort) }),
     signal: deadline,
   };
 

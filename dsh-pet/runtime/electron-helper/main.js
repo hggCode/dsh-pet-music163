@@ -1,8 +1,8 @@
 /**
- * dsh-pet 桌面 Helper 主进程：每只桌面宠物一个透明置顶小窗，窗口跟随渲染端上报的包围盒移动，进程内
+ * dsh-pet 桌面 Helper 主进程：每只桌面宠物一个透明小窗（默认置顶），窗口跟随渲染端上报的包围盒移动，进程内
  * 还负责托盘、bridge 数据转发与宿主存活判定；不负责渲染与命中判定（renderer.js / sprite.js）。
  * 必须保持局部小窗：Windows DWM 视频黑屏需四项同时成立——透明置顶、非点击穿透、可聚焦且已聚焦、
- * 完整盖住视频窗；本进程恰好凑齐前三项，小窗则几乎不可能满足第四项，且默认整窗点击穿透。
+ * 完整盖住视频窗；默认置顶时本进程恰好凑齐前三项，小窗则几乎不可能满足第四项，且默认整窗点击穿透。
  * 依赖宿主注入的环境变量与同目录的纯判定模块。
  * @module dsh-pet/runtime/electron-helper/main
  */
@@ -50,11 +50,12 @@ const { createLinuxPointer } = require('./x11-pointer.js');
 const {
   TOPMOST_WATCHDOG_TICK_MS,
   TOPMOST_WATCHDOG_ENABLED,
+  alwaysOnTopEnabledFromEnv,
   shouldReassertTopmost,
   topmostLevel,
 } = require('./topmost-watchdog.js');
 // 任务栏看门狗：Windows 上 skipTaskbar 只是一次性 DeleteTab，shell 重建任务栏后按钮复现（见 taskbar-watchdog.js）
-const { taskbarWatchdogEnabledFromEnv } = require('./taskbar-watchdog.js');
+const { taskbarWatchdogEnabledFromEnv, showInTaskbarFromEnv } = require('./taskbar-watchdog.js');
 // 宿主存活判定：宿主退出 → 管道断开 → 自己退，绝不弹框、绝不留僵尸
 const { HOST_POLL_MS, hostIsGone, isBrokenPipeError, parseHostPid } = require('./host-liveness.js');
 // 全局 DPI 线性化的纯判定与换算（平台例外见该文件头）
@@ -67,6 +68,7 @@ const { createBridge } = require('./main/bridge.js');
 const { createTray } = require('./main/tray.js');
 const { createWindows } = require('./main/windows.js');
 const { registerIpc } = require('./main/ipc.js');
+const { createPositionPicker } = require('./main/position-picker.js');
 const { createDisplaySync } = require('./main/displays.js');
 const { dshHomeDir, resolveUserDataDir } = require('./main/user-data.js');
 
@@ -251,9 +253,18 @@ const petWindows = createWindows({
   isBridge: BRIDGE,
   openTarget: OPEN_TARGET,
   platform: TRAY_PLATFORM,
+  alwaysOnTopEnabled: () => alwaysOnTopEnabledFromEnv(process.env.DSH_PET_ALWAYS_ON_TOP),
   shouldReassertTopmost,
   topmostLevel,
   taskbarWatchdogEnabled: taskbarWatchdogEnabledFromEnv(process.env.DSH_PET_TASKBAR_WATCHDOG),
+  showInTaskbarEnabled: () => showInTaskbarFromEnv(process.env.DSH_PET_SHOW_IN_TASKBAR),
+});
+/** 桌面「指定位置」：仅在选点期间存在的透明选点窗。 */
+const positionPicker = createPositionPicker({
+  BrowserWindow,
+  petWindows,
+  helperDir: __dirname,
+  platform: process.platform,
 });
 /** 托盘：显示开关与退出入口。 */
 const tray = createTray({
@@ -281,6 +292,7 @@ destroyTrayIcon = tray.destroy;
  */
 if (process.env.DSH_PET_IN_PROCESS === '1') {
   globalThis.__dshPetRebuildUi = async () => {
+    positionPicker.cancelActive();
     petWindows.closeAll();
     petWindows.create();
     await tray.refresh();
@@ -337,8 +349,8 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', reassertTaskbar);
   powerMonitor.on('unlock-screen', reassertTaskbar);
 
-  registerIpc({ ipcMain, petWindows, shell, openTarget: OPEN_TARGET, petRoute: PET_ROUTE });
-  createDisplaySync({ screen, petWindows, dpi });
+  registerIpc({ ipcMain, petWindows, shell, openTarget: OPEN_TARGET, petRoute: PET_ROUTE, positionPicker });
+  createDisplaySync({ screen, petWindows, dpi, onDisplaysChanged: () => positionPicker.cancelActive() });
 
   // 冒烟自检（默认关闭）：DSH_PET_SMOKE=1 时延时截图到 DSH_PET_SMOKE_OUT 后退出，
   // 用于验证窗口/渲染/动画链路。
@@ -356,6 +368,7 @@ app.whenReady().then(() => {
 // 三条退出路径都要覆盖：① 用户/宿主请退走这里的 before-quit；② 宿主已死走 exitForDeadHost（app.exit
 // 跳过 before-quit，那里单独销毁）；③ 宿主改 display/保存配置则是先 POST /quit 请本进程自己退。
 app.on('before-quit', () => {
+  positionPicker.cancelActive();
   petWindows.stopTaskbarWatchdog();
   destroyTrayIcon();
 });

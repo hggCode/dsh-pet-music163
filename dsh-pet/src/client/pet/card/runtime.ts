@@ -95,6 +95,7 @@ export function createCardRuntime(rt: PetRuntime) {
     const menuActionsRef = useRef<MenuActions | null>(null);
     const entryRef = useRef<CardEntry | null>(null);
     const pendingSquashRef = useRef(false);
+    const pickingPositionRef = useRef(false);
 
     // 成品配置与工作状态的最新值：回调晚于状态更新，只能读 ref。
     const cfgRef = useRef(cfg);
@@ -197,6 +198,9 @@ export function createCardRuntime(rt: PetRuntime) {
       live: liveRef,
       menuItemsRef,
       motion,
+      onPositionPickChange: (picking) => {
+        pickingPositionRef.current = picking;
+      },
       runMenuAction: (leaf, playbackId, keepFacing) => menuActionsRef.current?.run(leaf, playbackId, keepFacing),
       showNote: bubbles.showNote,
       showTodo: bubbles.showTodo,
@@ -211,6 +215,7 @@ export function createCardRuntime(rt: PetRuntime) {
     menuActionsRef.current ??= createMenuActions({
       animations: () => cfgRef.current.animations,
       applyMerged: (merged) => petBridge.reload(merged),
+      beginPickPosition: () => entryRef.current?.startPickPosition(),
       faceLeft: () => actions.setFacing('left'),
       isFacingRight: () => card.facingRef.current === 'right',
       openChat: () => entryRef.current?.openChat(),
@@ -266,6 +271,7 @@ export function createCardRuntime(rt: PetRuntime) {
     // 共享运行时：状态容器、驱动与跨关注点动作拼成一份，指令处理按需取值。
     const hub: CardHub = {
       anims: () => cfgRef.current.animations,
+      applyPosition: motion.applyPosition,
       applyThrow: motion.applyThrow,
       bubbles,
       card,
@@ -283,6 +289,7 @@ export function createCardRuntime(rt: PetRuntime) {
       locked: () => ownAnim.isFrozen(),
       stopMotion: motion.stopMove,
       tryWalk: motion.walk.tryMove,
+      isPickingPosition: () => pickingPositionRef.current,
     };
     // 七条指令的分派在 cue-effects：这里只把当拍 props 交过去。
     useCueEffects(hub, props);

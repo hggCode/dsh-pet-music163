@@ -16,7 +16,8 @@ import { shouldForceXWayland } from '../host/helper/electron.ts';
 import { dshHomeDir } from '../host/helper-process.ts';
 import { apply } from '../host/index.ts';
 import { DATA_DIR_ENV, LOCAL_DATA_DIR_ENV, resolveStartupDataDir } from '../host/pet-data-location.ts';
-import { createFileLogger, setDefaultLogger } from '../host/log-file.ts';
+import { createFileLogger, defaultLog, setDefaultLogger } from '../host/log-file.ts';
+import { readDesktopAlwaysOnTop, readDesktopShowInTaskbar } from '../host/plugin/desktop/pets.ts';
 import { createStandaloneAi } from '../standalone/ai-provider.ts';
 import { packageVersion } from '../standalone/check.ts';
 import { createStandaloneContext, type RegisteredRoute } from '../standalone/context.ts';
@@ -77,6 +78,8 @@ process.env[DATA_DIR_ENV] = dataRoot;
 process.env[LOCAL_DATA_DIR_ENV] = localDataRoot;
 
 const log = (message: string): void => console.log(`[dsh-pet-app] ${message}`);
+/** boot 失败时用来同步补写启动错误；成功启动后由 will-quit 清理。 */
+let bootLogger: ReturnType<typeof createFileLogger> | null = null;
 
 // 独立包没有宿主替它加开关：Wayland 原生下小窗的置顶、点击穿透、隐藏任务栏都不可用——这些能力在 Linux
 // 全走 X11 EWMH，判据与宿主同一份 shouldForceXWayland。
@@ -95,7 +98,21 @@ const locked = app.requestSingleInstanceLock();
 if (!locked) {
   app.exit(0);
 } else {
-  await boot();
+  try {
+    await boot();
+  } catch (error) {
+    failBoot(error);
+  }
+}
+
+/** 启动失败时先同步落盘错误日志再退出；文件日志按批缓冲，直接退出会丢最后几条。 */
+function failBoot(error: unknown): void {
+  defaultLog(
+    'error',
+    `dsh-pet-app 启动失败：${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+  );
+  bootLogger?.dispose();
+  app.exit(1);
 }
 
 /**
@@ -121,6 +138,7 @@ async function boot(): Promise<void> {
     base: rawConsole,
     debugEnabled: process.env.DSH_PET_LOG_DEBUG === '1',
   });
+  bootLogger = logger;
   const toLine = (args: unknown[]): string => args.map((a) => (typeof a === 'string' ? a : String(a))).join(' ');
   for (const level of ['info', 'warn', 'error', 'debug'] as const) {
     console[level] = (...args: unknown[]): void => {
@@ -172,6 +190,14 @@ async function boot(): Promise<void> {
 
   // helper 读它决定建几个窗口；读不到时它会回落到单个默认窗口，首帧再由渲染端自校正
   process.env.DSH_PET_PETS = JSON.stringify(desktopPets());
+  // helper 读它决定桌面窗口是否置顶；进程内重建时由宿主同步刷新
+  process.env.DSH_PET_ALWAYS_ON_TOP = readDesktopAlwaysOnTop(configPathsFor(packageRoot, dshHomeDir(), dataRoot))
+    ? '1'
+    : '0';
+  // helper 读它决定桌宠窗口是否显示任务栏按钮；进程内重建时由宿主同步刷新
+  process.env.DSH_PET_SHOW_IN_TASKBAR = readDesktopShowInTaskbar(configPathsFor(packageRoot, dshHomeDir(), dataRoot))
+    ? '1'
+    : '0';
 
   // 同进程跑 Helper：建窗、托盘、IPC、碰撞都在它内部完成（CJS，需要 require）。
   // 渲染端日志必须转出来——打包后的应用没有控制台，渲染端报错只会表现成「窗口透明」。
